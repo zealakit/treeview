@@ -115,6 +115,12 @@ input[type="search"] {
   position: relative;
   user-select: none;
   cursor: pointer;
+  transition:
+    transform 150ms cubic-bezier(0.2, 0, 0, 1),
+    background-color 150ms ease,
+    border-color 150ms ease,
+    opacity 150ms ease,
+    box-shadow 150ms ease;
 }
 [data-slot="tree-item-row"]:hover {
   background: var(--tv-hover);
@@ -218,6 +224,23 @@ input[type="search"] {
 }
 [data-slot="tree-item"][data-dragging="true"] {
   opacity: 0.45;
+}
+[data-treeview-drag-preview="true"] {
+  background: var(--tv-card);
+  color: var(--tv-fg);
+  border: 1px solid var(--tv-border);
+  border-radius: 0.375rem;
+  padding: 0.35rem 0.65rem;
+  font-size: 0.875rem;
+  box-shadow: 0 10px 25px rgb(0 0 0 / 16%);
+  opacity: 0.94;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="tree-item-row"],
+  [data-slot="tree-item-toggle"] svg {
+    transition: none !important;
+    animation: none !important;
+  }
 }
 [data-slot="tree-item"][data-cut="true"] > [data-slot="tree-item-row"] {
   opacity: 0.55;

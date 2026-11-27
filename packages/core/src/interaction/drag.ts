@@ -16,6 +16,8 @@ export type TreeDragConfig = {
   readonly threshold?: number | undefined;
   /** Hover time over a collapsed folder's `inside` zone before expanding. */
   readonly autoExpandDelay?: number | undefined;
+  /** Show a floating GPU-composited drag preview ghost near the pointer. Default true. */
+  readonly dragPreview?: boolean | undefined;
   readonly onExternalDrop?:
     | ((event: {
         readonly target: DropTarget;
@@ -81,6 +83,84 @@ export function attachTreeDrag<T>(
   let highlighted: HTMLElement | null = null;
   let autoExpandTimer: ReturnType<typeof setTimeout> | null = null;
   let autoExpandId: TreeKey | null = null;
+  let previewEl: HTMLElement | null = null;
+  let previewRaf: number | null = null;
+  let pendingPoint: { readonly x: number; readonly y: number } | null = null;
+  const dragPreviewEnabled = config.dragPreview !== false;
+
+  const rowContentOf = (row: HTMLElement): HTMLElement => {
+    const content = row.querySelector<HTMLElement>(
+      '[data-slot="tree-item-row"]',
+    );
+    return content ?? row;
+  };
+
+  const applyPreviewTransform = (x: number, y: number): void => {
+    if (previewEl === null) return;
+    previewEl.style.transform = `translate3d(${Math.round(x + 12)}px, ${Math.round(y + 10)}px, 0)`;
+  };
+
+  const schedulePreviewMove = (x: number, y: number): void => {
+    if (previewEl === null) return;
+    pendingPoint = { x, y };
+    if (typeof requestAnimationFrame !== "function") {
+      applyPreviewTransform(x, y);
+      return;
+    }
+    if (previewRaf === null) {
+      previewRaf = requestAnimationFrame(() => {
+        previewRaf = null;
+        if (previewEl !== null && pendingPoint !== null) {
+          applyPreviewTransform(pendingPoint.x, pendingPoint.y);
+        }
+      });
+    }
+  };
+
+  const clearPreview = (): void => {
+    if (previewRaf !== null && typeof cancelAnimationFrame === "function") {
+      cancelAnimationFrame(previewRaf);
+    }
+    previewRaf = null;
+    pendingPoint = null;
+    if (previewEl !== null) {
+      previewEl.remove();
+      previewEl = null;
+    }
+  };
+
+  const createFloatingPreview = (
+    row: HTMLElement,
+    primaryId: TreeKey,
+    point: { readonly x: number; readonly y: number },
+  ): void => {
+    clearPreview();
+    if (!dragPreviewEnabled) return;
+    const doc = treeElement.ownerDocument;
+    if (typeof doc.createElement !== "function" || doc.body == null) return;
+    const ghost = doc.createElement("div");
+    ghost.setAttribute("data-treeview-drag-preview", "true");
+    ghost.setAttribute("aria-hidden", "true");
+    const content = rowContentOf(row);
+    const labelEl = content.querySelector<HTMLElement>(
+      '[data-slot="tree-item-label"]',
+    );
+    const label =
+      (labelEl?.textContent ?? content.textContent ?? "").trim() ||
+      String(primaryId);
+    ghost.textContent =
+      draggedIds.length > 1 ? `${label} (${String(draggedIds.length)})` : label;
+    ghost.style.position = "fixed";
+    ghost.style.top = "0px";
+    ghost.style.left = "0px";
+    ghost.style.zIndex = "9999";
+    ghost.style.pointerEvents = "none";
+    ghost.style.margin = "0";
+    ghost.style.willChange = "transform";
+    doc.body.append(ghost);
+    previewEl = ghost;
+    applyPreviewTransform(point.x, point.y);
+  };
 
   const clearAutoExpand = (): void => {
     if (autoExpandTimer !== null) clearTimeout(autoExpandTimer);
@@ -108,13 +188,6 @@ export function attachTreeDrag<T>(
   const publish = (preview: TreeDropPreview | null): void => {
     current = preview;
     options.onPreviewChange?.(preview);
-  };
-
-  const rowContentOf = (row: HTMLElement): HTMLElement => {
-    const content = row.querySelector<HTMLElement>(
-      '[data-slot="tree-item-row"]',
-    );
-    return content ?? row;
   };
 
   const hoveredAt = (x: number, y: number): Hovered | null => {
@@ -165,6 +238,7 @@ export function attachTreeDrag<T>(
 
   const updatePreview = (context: DragMoveContext): void => {
     if (draggedIds.length === 0) return;
+    schedulePreviewMove(context.point.x, context.point.y);
     const hovered = hoveredAt(context.point.x, context.point.y);
     if (hovered === null) {
       clearHighlight();
@@ -265,12 +339,14 @@ export function attachTreeDrag<T>(
     for (const dragged of draggedIds) {
       options.getRowElement(dragged)?.setAttribute("data-dragging", "true");
     }
+    createFloatingPreview(row, id, context.point);
   };
 
   const cancel = (): void => {
     const wasStarted = started;
     clearAutoExpand();
     clearHighlight();
+    clearPreview();
     publish(null);
     clearDragging();
     controller.clearDragState();
@@ -281,6 +357,7 @@ export function attachTreeDrag<T>(
     const preview = current;
     clearAutoExpand();
     clearHighlight();
+    clearPreview();
     publish(null);
     const ids = [...draggedIds];
     clearDragging();
@@ -337,6 +414,7 @@ export function attachTreeDrag<T>(
     destroy() {
       clearAutoExpand();
       clearHighlight();
+      clearPreview();
       clearDragging();
       current = null;
       session.destroy();

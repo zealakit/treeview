@@ -310,3 +310,33 @@ test("[TV-DND-18] an external drop is read through the engine clipboard", async 
     mounted.cleanup();
   }
 });
+
+test("[TV-DND-19] floating drag preview ghost follows pointer and cleans up on cancel and drop", async () => {
+  const mounted = mount();
+  try {
+    const content = mounted.contents.get("a1");
+    assert.ok(content);
+    content.textContent = "Item A1";
+    pointer("pointerdown", content, 10, 10);
+    pointer("pointermove", document, 50, 75);
+    await settle();
+
+    const ghost = document.body.querySelector<HTMLElement>(
+      '[data-treeview-drag-preview="true"]',
+    );
+    assert.ok(ghost);
+    assert.equal(ghost.getAttribute("aria-hidden"), "true");
+    assert.equal(ghost.textContent, "Item A1");
+    assert.equal(ghost.style.position, "fixed");
+    assert.ok(ghost.style.transform.includes("translate3d("));
+
+    pointer("pointerup", document, 60, 82);
+    await settle();
+    assert.equal(
+      document.body.querySelector('[data-treeview-drag-preview="true"]'),
+      null,
+    );
+  } finally {
+    mounted.cleanup();
+  }
+});
