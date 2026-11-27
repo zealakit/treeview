@@ -1,0 +1,179 @@
+<script lang="ts" generics="T">
+  import {
+    attachContextMenu,
+    attachTreeInteractions,
+    getTreeAriaProps,
+  } from "@zealakit/treeview-core";
+  import type {
+    TreeInteractionHandle,
+    TreeKey,
+    TreeOptions,
+    TreeStoreSync,
+  } from "@zealakit/treeview-core";
+  import { untrack } from "svelte";
+  import { createTree } from "../create-tree.svelte.js";
+  import { setTreeContext } from "../tree-context.js";
+  import type { TreeProps } from "../tree-types.js";
+
+  let {
+    items,
+    class: className,
+    children,
+    treeId: treeIdProp,
+    onController,
+    onContextMenu,
+    "aria-label": ariaLabel,
+    "aria-labelledby": ariaLabelledby,
+    expanded = $bindable(undefined),
+    selected = $bindable(undefined),
+    checked = $bindable(undefined),
+    focused,
+    onExpandedChange,
+    onSelectedChange,
+    onCheckedChange,
+    ...rest
+  }: TreeProps<T> = $props();
+
+  const instanceId = $props.id();
+  // The tree id must stay stable for the whole life of the component (SSR ids).
+  const treeId = untrack(
+    () => treeIdProp ?? `zealakit-tree-${instanceId.replace(/[^a-zA-Z0-9-]/g, "")}`,
+  );
+
+  // The controller is created once; later prop changes flow through the effects.
+  const initial = untrack(() => ({
+    rest: { ...rest },
+    items,
+    expanded,
+    selected,
+    checked,
+    focused,
+  }));
+
+  const coreOptions: TreeOptions<T> = {
+    ...initial.rest,
+    items: initial.items,
+    onExpandedChange: (ids) => {
+      onExpandedChange?.(ids);
+      expanded = [...ids];
+    },
+    onSelectedChange: (ids) => {
+      onSelectedChange?.(ids);
+      selected = [...ids];
+    },
+    onCheckedChange: (ids, meta) => {
+      onCheckedChange?.(ids, meta);
+      checked = [...ids];
+    },
+    ...(initial.expanded === undefined ? {} : { expanded: initial.expanded }),
+    ...(initial.selected === undefined ? {} : { selected: initial.selected }),
+    ...(initial.checked === undefined ? {} : { checked: initial.checked }),
+    ...(initial.focused === undefined ? {} : { focused: initial.focused }),
+  };
+
+  const tree = createTree<T>(coreOptions, treeId);
+
+  let syncedItems: readonly T[] = untrack(() => items);
+  $effect(() => {
+    if (items === syncedItems) return;
+    syncedItems = items;
+    tree.setItems(items);
+  });
+
+  $effect(() => {
+    const next: TreeStoreSync = {
+      ...(expanded === undefined ? {} : { expanded }),
+      ...(selected === undefined ? {} : { selected }),
+      ...(focused === undefined ? {} : { focused }),
+    };
+    tree.sync(next);
+  });
+
+  $effect(() => {
+    onController?.(tree.controller);
+  });
+
+  let treeElement = $state<HTMLDivElement | null>(null);
+  const rowElements = new Map<TreeKey, HTMLElement>();
+  let interactions: TreeInteractionHandle | null = null;
+
+  const syncTree = (): void => {
+    interactions?.sync();
+  };
+  const registerRow = (id: TreeKey, element: HTMLElement | null): void => {
+    if (element === null) rowElements.delete(id);
+    else rowElements.set(id, element);
+    syncTree();
+  };
+  const getRowElement = (id: TreeKey): HTMLElement | null =>
+    rowElements.get(id) ?? null;
+  const resolveId = (row: HTMLElement): TreeKey | null => {
+    for (const [id, element] of rowElements) {
+      if (element === row) return id;
+    }
+    return null;
+  };
+
+  $effect(() => {
+    const element = treeElement;
+    if (element === null) {
+      interactions = null;
+      return;
+    }
+    if (
+      !element.hasAttribute("aria-label") &&
+      !element.hasAttribute("aria-labelledby")
+    ) {
+      console.warn(
+        "TreeView: give the tree an aria-label or aria-labelledby so it has an accessible name.",
+      );
+    }
+    const handle = attachTreeInteractions(element, {
+      controller: tree.controller,
+      getRowElement,
+      resolveId,
+    });
+    interactions = handle;
+    handle.sync();
+    const menu =
+      onContextMenu === undefined
+        ? () => undefined
+        : attachContextMenu(element, {
+            controller: tree.controller,
+            getRowElement,
+            resolveId,
+            onContextMenu,
+          });
+    return () => {
+      menu();
+      handle.destroy();
+      interactions = null;
+    };
+  });
+
+  const treeAria = getTreeAriaProps({
+    treeId,
+    selectionMode: tree.controller.selectionMode,
+    checkable: tree.controller.checkable,
+  });
+
+  setTreeContext<T>({
+    tree,
+    controller: tree.controller,
+    treeId,
+    renderRow: null,
+    registerRow,
+    getRowElement,
+  });
+</script>
+
+<div
+  {...treeAria}
+  bind:this={treeElement}
+  class={className}
+  data-slot="tree"
+  aria-label={ariaLabel}
+  aria-labelledby={ariaLabelledby}
+>
+  {@render children?.()}
+</div>
