@@ -268,6 +268,7 @@ export const TreeItem = defineComponent({
 
     const renderGroup = ref(props.row.expanded);
     const groupElement = ref<Element | null>(null);
+    let lastChildRows: TreeRow<unknown>[] = [];
     let groupToken = 0;
     watch(
       () => props.row.expanded,
@@ -283,15 +284,20 @@ export const TreeItem = defineComponent({
           context.virtual === true
         ) {
           renderGroup.value = false;
+          lastChildRows = [];
           return;
         }
         const element = groupElement.value;
         if (element === null) {
           renderGroup.value = false;
+          lastChildRows = [];
           return;
         }
         void waitForExit(element).then(() => {
-          if (groupToken === token) renderGroup.value = false;
+          if (groupToken === token) {
+            renderGroup.value = false;
+            lastChildRows = [];
+          }
         });
       },
     );
@@ -316,12 +322,18 @@ export const TreeItem = defineComponent({
         row.hasChildren &&
         context.virtual !== true
       ) {
-        const node = context.controller.model.nodes.get(row.id);
-        const childIds = node?.children ?? [];
-        const childRows: TreeRow<unknown>[] = [];
-        for (const id of childIds) {
-          const child = context.controller.getRow(id);
-          if (child !== null) childRows.push(child);
+        let childRows: TreeRow<unknown>[];
+        if (row.expanded) {
+          const node = context.controller.model.nodes.get(row.id);
+          const childIds = node?.children ?? [];
+          childRows = [];
+          for (const id of childIds) {
+            const child = context.controller.getRow(id);
+            if (child !== null) childRows.push(child);
+          }
+          lastChildRows = childRows;
+        } else {
+          childRows = lastChildRows;
         }
         children.push(
           h(

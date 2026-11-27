@@ -147,6 +147,7 @@ export function TreeItem<T>(props: TreeItemProps<T>): ReactElement {
   const children: ReactNode[] = [rowContent];
   const [renderGroup, setRenderGroup] = useState(row.expanded);
   const groupRef = useRef<HTMLElement | null>(null);
+  const lastChildRowsRef = useRef<readonly TreeRow<T>[]>([]);
   const tokenRef = useRef(0);
   useEffect(() => {
     const token = ++tokenRef.current;
@@ -157,22 +158,35 @@ export function TreeItem<T>(props: TreeItemProps<T>): ReactElement {
     }
     if (!controller.animate || !row.hasChildren || virtual === true) {
       setRenderGroup(false);
+      lastChildRowsRef.current = [];
       return;
     }
     const element = groupRef.current;
     if (element === null) {
       setRenderGroup(false);
+      lastChildRowsRef.current = [];
       return;
     }
     void waitForExit(element).then(() => {
-      if (tokenRef.current === token) setRenderGroup(false);
+      if (tokenRef.current === token) {
+        setRenderGroup(false);
+        lastChildRowsRef.current = [];
+      }
     });
   }, [row.expanded, row.hasChildren, controller, virtual]);
   let group: ReactElement | null = null;
   if ((row.expanded || renderGroup) && row.hasChildren && virtual !== true) {
-    const node = controller.model.nodes.get(row.id);
-    const childIds = node?.children ?? [];
-    const rows = childIds.map((id) => controller.getRow(id));
+    let rows: readonly TreeRow<T>[];
+    if (row.expanded) {
+      const node = controller.model.nodes.get(row.id);
+      const childIds = node?.children ?? [];
+      rows = childIds
+        .map((id) => controller.getRow(id))
+        .filter((child): child is TreeRow<T> => child !== null);
+      lastChildRowsRef.current = rows;
+    } else {
+      rows = lastChildRowsRef.current;
+    }
     group = createElement(
       TreeGroup,
       {
@@ -182,7 +196,7 @@ export function TreeItem<T>(props: TreeItemProps<T>): ReactElement {
           groupRef.current = element;
         },
       },
-      rows.map((child) => (child === null ? null : renderRow(child))),
+      rows.map((child) => renderRow(child)),
     );
     children.push(group);
   }

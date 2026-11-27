@@ -186,3 +186,63 @@ test("[TV-ADP-1] asChild merges className and user-first click", async () => {
   await act(async () => root.unmount());
   container.remove();
 });
+
+test("[TV-ANIM-1] collapsing group keeps children mounted while closing", async () => {
+  const container = document.createElement("div");
+  document.body.append(container);
+  let captured: { collapse(id: string): void } | null = null;
+  const root = await import("react-dom/client").then((mod) =>
+    mod.createRoot(container),
+  );
+  await act(async () => {
+    root.render(
+      createElement(
+        Tree,
+        {
+          items: ITEMS,
+          getId: (item: Item) => item.id,
+          getTextValue: (item: Item) => item.label,
+          getChildren: (item: Item) => item.children ?? [],
+          defaultExpanded: ["a"],
+          animate: true,
+          onController: (ctrl: { collapse(id: string): void }) => {
+            captured = ctrl;
+          },
+          renderRow: row,
+          "aria-label": "Files",
+        } as never,
+        // oxlint-disable-next-line react/no-children-prop -- render-prop children cannot be positional in createElement
+        createElement(TreeItems<Item>, { children: row }),
+      ),
+    );
+  });
+
+  const group = container.querySelector<HTMLElement>('[role="group"]');
+  assert.ok(group);
+  let finish: (() => void) | undefined;
+  const finished = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  group.getAnimations = () =>
+    [
+      {
+        effect: { getComputedTiming: () => ({ endTime: 100 }) },
+        finished,
+      },
+    ] as never;
+
+  await act(async () => {
+    captured?.collapse("a");
+  });
+  assert.equal(group.isConnected, true);
+  assert.equal(group.getAttribute("data-state"), "closing");
+  assert.ok(group.querySelector('[role="treeitem"]'));
+
+  await act(async () => {
+    finish?.();
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  });
+  assert.equal(container.querySelector('[role="group"]'), null);
+  await act(async () => root.unmount());
+  container.remove();
+});

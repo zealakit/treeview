@@ -291,6 +291,9 @@ export function attachTreeDrag<T>(
 
   const session = createDragSession(treeElement, {
     ...(config.threshold === undefined ? {} : { threshold: config.threshold }),
+    autoScroll: {
+      axis: controller.orientation === "horizontal" ? "x" : "y",
+    },
     onPress,
     onStart,
     onMove: updatePreview,

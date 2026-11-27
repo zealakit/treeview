@@ -179,3 +179,71 @@ test("[TV-ADP-1] a new items ref reaches the controller", async () => {
   wrapper.unmount();
   container.remove();
 });
+
+test("[TV-ANIM-1] collapsing group keeps children mounted while closing", async () => {
+  const captured: { current: { collapse(id: string): void } | null } = {
+    current: null,
+  };
+  const Root = defineComponent({
+    setup() {
+      return () =>
+        h(
+          Tree,
+          {
+            ...treeProps(ITEMS),
+            defaultExpanded: ["a"],
+            animate: true,
+            onController: (ctrl: { collapse(id: string): void }) => {
+              captured.current = ctrl;
+            },
+          },
+          {
+            default: () => [
+              h(TreeItems, null, {
+                default: ({ row }: { row: TreeRow<unknown> }) =>
+                  h(
+                    TreeItem,
+                    { row, key: String(row.id) },
+                    { default: () => rowContent(row as TreeRow<Item>) },
+                  ),
+              }),
+            ],
+          },
+        );
+    },
+  });
+
+  const container = document.createElement("div");
+  document.body.append(container);
+  const wrapper = mount(Root, { attachTo: container });
+  await nextTick();
+
+  const group = container.querySelector<HTMLElement>('[role="group"]');
+  assert.ok(group);
+  let finish: (() => void) | undefined;
+  const finished = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  group.getAnimations = () =>
+    [
+      {
+        effect: { getComputedTiming: () => ({ endTime: 100 }) },
+        finished,
+      },
+    ] as never;
+
+  captured.current?.collapse("a");
+  await nextTick();
+  await nextTick();
+  assert.equal(group.isConnected, true);
+  assert.equal(group.getAttribute("data-state"), "closing");
+  assert.ok(group.querySelector('[role="treeitem"]'));
+
+  finish?.();
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  await nextTick();
+  assert.equal(container.querySelector('[role="group"]'), null);
+
+  wrapper.unmount();
+  container.remove();
+});

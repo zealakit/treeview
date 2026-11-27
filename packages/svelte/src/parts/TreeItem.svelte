@@ -1,6 +1,8 @@
 <script lang="ts" generics="T">
+  import { untrack } from "svelte";
   import { escapeTreeKey, getRowAriaProps } from "@zealakit/treeview-core";
   import type { TreeRow } from "@zealakit/treeview-core";
+  import { waitForExit } from "@zealakit/ui-engine/presence";
   import type { HTMLAttributes } from "svelte/elements";
   import TreeGroup from "./TreeGroup.svelte";
   import {
@@ -68,6 +70,43 @@
     if (!row.expanded || !row.hasChildren) return [];
     return tree.tree.rows.filter((child) => child.parentId === row.id);
   });
+
+  let renderGroup = $state(untrack(() => row.expanded));
+  let groupElement = $state<HTMLElement | null>(null);
+  let closingRows = $state.raw<readonly TreeRow<T>[]>([]);
+  let groupToken = 0;
+
+  $effect(() => {
+    const expanded = row.expanded;
+    const hasChildren = row.hasChildren;
+    const isVirtual = tree.virtual === true;
+    const animate = tree.controller.animate;
+    const token = ++groupToken;
+    if (expanded) {
+      renderGroup = true;
+      closingRows = childRows;
+      return;
+    }
+    if (!animate || !hasChildren || isVirtual) {
+      renderGroup = false;
+      closingRows = [];
+      return;
+    }
+    const groupNode = untrack(() => groupElement);
+    if (groupNode === null) {
+      renderGroup = false;
+      closingRows = [];
+      return;
+    }
+    void waitForExit(groupNode).then(() => {
+      if (groupToken === token) {
+        renderGroup = false;
+        closingRows = [];
+      }
+    });
+  });
+
+  const activeChildren = $derived(row.expanded ? childRows : closingRows);
 </script>
 
 <div
@@ -88,9 +127,12 @@
   style:--tree-level={row.level}
 >
   <div data-slot="tree-item-row">{@render children?.()}</div>
-  {#if row.expanded && row.hasChildren && tree.virtual !== true}
-    <TreeGroup>
-      {#each childRows as child (child.id)}
+  {#if (row.expanded || renderGroup) && row.hasChildren && tree.virtual !== true}
+    <TreeGroup
+      state={row.expanded ? "open" : "closing"}
+      bind:element={groupElement}
+    >
+      {#each activeChildren as child (child.id)}
         {#if renderRow}{@render renderRow(child)}{/if}
       {/each}
     </TreeGroup>

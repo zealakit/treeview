@@ -1,16 +1,22 @@
 import { getModality, subscribeModality } from "@zealakit/ui-engine";
 import { isImeComposing } from "@zealakit/ui-engine/keyboard";
+import { getRowDomId } from "../a11y/ids.js";
 import type { TreeKey } from "../model/types.js";
 import type { TreeController } from "../create-tree-controller.js";
 import { resolveDir } from "./dir.js";
 import { attachPointer } from "./pointer.js";
 import { createTreeRoving } from "./roving.js";
 import { createTreeTypeahead } from "./typeahead.js";
+import { attachVirtualTreeFocus } from "./virtual-focus.js";
 
 export type AttachTreeOptions<T> = {
   readonly controller: TreeController<T>;
   readonly getRowElement: (id: TreeKey) => HTMLElement | null;
   readonly resolveId: (row: HTMLElement) => TreeKey | null;
+  readonly treeId?: string | undefined;
+  readonly ensureRendered?:
+    | ((index: number) => void | Promise<void>)
+    | undefined;
   readonly onFocusRow?:
     | ((id: TreeKey, element: HTMLElement) => void)
     | undefined;
@@ -121,41 +127,75 @@ export function attachTreeInteractions<T>(
       controller.setFocused(id);
   };
 
-  treeElement.addEventListener("keydown", onKeyDown);
-  treeElement.addEventListener("focusin", onFocusIn);
   const pointerCleanup = attachPointer(treeElement, {
     controller,
     resolveId: options.resolveId,
     onFocusRow: options.onFocusRow,
   });
 
-  const roving = createTreeRoving(treeElement, {
-    getRowCount: () => controller.getRowCount(),
-    getRowElement: (index) => {
-      const row = controller.getRowAt(index);
-      return row === null ? null : options.getRowElement(row.id);
-    },
-    getFocusedIndex: () => {
-      const focused = controller.getFocusedId();
-      return focused === null ? -1 : controller.getIndexOf(focused);
-    },
-    onActivate: (index) => {
-      // The engine resolves a focus inside a nested group to its ancestor row
-      // (`element.contains`), which would steal focus from the real row. Only
-      // accept an activation that actually landed on that row element.
-      const row = controller.getRowAt(index);
-      if (row === null) return;
-      const element = options.getRowElement(row.id);
-      if (element !== null && document.activeElement === element) {
-        controller.setFocused(row.id);
-      }
-    },
-  });
+  const virtualFocus =
+    controller.virtualize === undefined
+      ? null
+      : attachVirtualTreeFocus(treeElement, {
+          controller,
+          getRowId: (id) => getRowDomId(options.treeId ?? treeElement.id, id),
+          ensureRendered:
+            options.ensureRendered ??
+            ((index) => {
+              const estimate = controller.virtualize?.estimateRowHeight ?? 32;
+              const top = index * estimate;
+              const bottom = top + estimate;
+              const viewTop = treeElement.scrollTop;
+              const viewBottom = viewTop + treeElement.clientHeight;
+              if (top < viewTop) {
+                treeElement.scrollTop = top;
+              } else if (bottom > viewBottom && treeElement.clientHeight > 0) {
+                treeElement.scrollTop = bottom - treeElement.clientHeight;
+              }
+            }),
+          onActiveChange: () => applyFocusVisible(),
+        });
+
+  if (virtualFocus === null) {
+    treeElement.addEventListener("keydown", onKeyDown);
+  }
+  treeElement.addEventListener("focusin", onFocusIn);
+
+  const roving =
+    virtualFocus !== null
+      ? null
+      : createTreeRoving(treeElement, {
+          getRowCount: () => controller.getRowCount(),
+          getRowElement: (index) => {
+            const row = controller.getRowAt(index);
+            return row === null ? null : options.getRowElement(row.id);
+          },
+          getFocusedIndex: () => {
+            const focused = controller.getFocusedId();
+            return focused === null ? -1 : controller.getIndexOf(focused);
+          },
+          onActivate: (index) => {
+            // The engine resolves a focus inside a nested group to its ancestor row
+            // (`element.contains`), which would steal focus from the real row. Only
+            // accept an activation that actually landed on that row element.
+            const row = controller.getRowAt(index);
+            if (row === null) return;
+            const element = options.getRowElement(row.id);
+            if (element !== null && document.activeElement === element) {
+              controller.setFocused(row.id);
+            }
+          },
+        });
 
   const modalityCleanup = subscribeModality(() => applyFocusVisible());
 
   const sync = (): void => {
-    roving.sync();
+    if (virtualFocus !== null) {
+      virtualFocus.sync();
+      applyFocusVisible();
+      return;
+    }
+    roving?.sync();
     const rows = [
       ...treeElement.querySelectorAll<HTMLElement>('[role="treeitem"]'),
     ];
@@ -166,7 +206,7 @@ export function attachTreeInteractions<T>(
       const element = options.getRowElement(focused);
       if (element !== null) {
         element.tabIndex = 0;
-        roving.setActiveIndex(controller.getIndexOf(focused));
+        roving?.setActiveIndex(controller.getIndexOf(focused));
       }
     } else if (rows.length > 0) {
       // TV-FOCUS-3: re-enter on the first visible selected row, else row 0.
@@ -183,12 +223,15 @@ export function attachTreeInteractions<T>(
   return {
     sync,
     destroy() {
-      treeElement.removeEventListener("keydown", onKeyDown);
+      if (virtualFocus === null) {
+        treeElement.removeEventListener("keydown", onKeyDown);
+      }
       treeElement.removeEventListener("focusin", onFocusIn);
       pointerCleanup();
       modalityCleanup();
       typeahead.destroy();
-      roving.destroy();
+      virtualFocus?.destroy();
+      roving?.destroy();
       treeElement.tabIndex = -1;
     },
   };

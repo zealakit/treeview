@@ -7,8 +7,14 @@
   const context = getTreeContext<T>();
   const virtual = $derived(context.controller.virtualize !== undefined);
   setTreeContext<T>({
-    ...context,
-    virtual,
+    tree: context.tree,
+    controller: context.controller,
+    treeId: context.treeId,
+    registerRow: context.registerRow,
+    getRowElement: context.getRowElement,
+    get virtual() {
+      return virtual;
+    },
     get renderRow() {
       return children;
     },

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
+  attachTreeInteractions,
   attachVirtualTreeFocus,
   createSizeIndex,
   createTreeController,
@@ -76,6 +77,52 @@ test("[TV-VIRT-2] virtual focus keeps DOM focus and sets aria-activedescendant",
   assert.equal(tree.getAttribute("aria-activedescendant"), "row-n9999");
   assert.equal(rendered.includes(9999), true);
   assert.equal(activeId, "n9999");
+  handle.destroy();
+  tree.remove();
+});
+
+test("[TV-VIRT-3] attachTreeInteractions delegates to virtual focus when virtualize is enabled", () => {
+  const items: Item[] = Array.from({ length: 100 }, (_, at) => ({
+    id: `n${at}`,
+    label: `Node ${at}`,
+  }));
+  const controller = createTreeController<Item>({
+    items,
+    getId: (item) => item.id,
+    getTextValue: (item) => item.label,
+    getChildren: () => [],
+    virtualize: { estimateRowHeight: 32 },
+  });
+  const tree = document.createElement("div");
+  tree.id = "virt-tree";
+  tree.setAttribute("role", "tree");
+  Object.defineProperty(tree, "clientHeight", {
+    value: 96,
+    configurable: true,
+  });
+  document.body.append(tree);
+
+  const handle = attachTreeInteractions(tree, {
+    controller,
+    getRowElement: () => null,
+    resolveId: () => null,
+  });
+  handle.sync();
+  assert.equal(tree.tabIndex, 0);
+
+  tree.dispatchEvent(
+    new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }),
+  );
+  assert.equal(controller.getFocusedId(), "n0");
+  assert.equal(tree.getAttribute("aria-activedescendant"), "virt-tree-n-sn0");
+
+  tree.dispatchEvent(
+    new KeyboardEvent("keydown", { key: "End", bubbles: true }),
+  );
+  assert.equal(controller.getFocusedId(), "n99");
+  assert.equal(tree.getAttribute("aria-activedescendant"), "virt-tree-n-sn99");
+  assert.ok(tree.scrollTop > 0);
+
   handle.destroy();
   tree.remove();
 });
