@@ -1,0 +1,46 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color-scheme: light dark;
+}
+body {
+  margin: 0;
+  padding: 2rem;
+  background: Canvas;
+  color: CanvasText;
+}
+main {
+  max-width: 60rem;
+  margin: 0 auto;
+}
+.card {
+  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  border-radius: 0.75rem;
+  padding: 1rem 1.25rem;
+  margin-block-end: 1rem;
+}
+[role="tree"] {
+  margin-block-start: 0.5rem;
+}
+[data-slot="tree-item"] {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 1.75rem;
+  padding-inline-start: calc(var(--tree-level) * 1rem);
+  border-radius: 0.25rem;
+}
+[data-slot="tree-item"][data-focus-visible="true"] {
+  outline: 2px solid #4f7cff;
+}
+[data-slot="tree-item"][data-selected="true"] {
+  background: color-mix(in srgb, #4f7cff 20%, transparent);
+}
+[data-slot="tree-item"][data-cut="true"] {
+  opacity: 0.5;
+}
+[data-slot="tree-item-toggle"],
+[data-slot="tree-item-checkbox"] {
+  width: 1rem;
+  text-align: center;
+  cursor: pointer;
+}

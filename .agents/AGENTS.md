@@ -68,10 +68,10 @@ pnpm release:check       # full checks + tarballs (no publish)
 
 ## Hard boundaries
 
-- **Engine peer & local link (X23):** every package importing
-  `@zealakit/ui-engine/internal` (core's `interaction/region.ts`) declares
-  `"@zealakit/ui-engine": "1.0.0-beta.1"` exactly in `peerDependencies`, and
-  `"link:../../../ui-engine"` in `devDependencies`.
+- **Engine peer & local link (X23):** every package keeps the exact
+  `"@zealakit/ui-engine": "1.0.0-beta.1"` peer and `"link:../../../ui-engine"` dev link. The F6
+  region now comes from the engine root (`createRegion`, D30); `/internal` is never imported and
+  must never appear in a public type.
 - **Package independence (X36):** adapters never import each other. The one shared package is
   the private `packages/core`, vendored into every adapter's `dist` by
   `scripts/vendor-core.mjs` and listed as a devDependency. Never name `overlay`, `disclosure`,

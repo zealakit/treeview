@@ -1,0 +1,86 @@
+# @zealakit/treeview-vanilla
+
+Programmatic headless tree view for vanilla JavaScript. `createTree` builds keyed rows and
+nested groups, wires the keyboard and pointer layer, and leaves every visual decision to your CSS.
+
+> **Note**
+>
+> TreeView is not a replacement for a full UI library. Use it when your design system's tree is hard to restyle — or when you need accessible keyboard navigation, tri-state checks, and lazy loading without pulling in a full UI kit.
+
+## Install
+
+```bash
+npm i @zealakit/treeview-vanilla @zealakit/ui-engine@1.0.0-beta.1
+```
+
+The engine peer is exact because the vendored core imports `@zealakit/ui-engine/internal` for
+its opt-in F6 region.
+
+## Public API
+
+| Export | Type | Description |
+| --- | --- | --- |
+| `createTree` | `(root, options) => VanillaTreeHandle` | Builds the tree inside `root`; programmatic only. |
+| `VanillaTreeOptions` | type | `TreeOptions` plus `renderRow`, `renderEmpty` and `onContextMenu`. |
+| `VanillaTreeHandle` | type | `controller`, `refresh`, `scrollToNode`, `destroy`. |
+
+## Usage
+
+```ts
+import { createTree } from "@zealakit/treeview-vanilla";
+
+const tree = createTree(document.querySelector("#tree")!, {
+  items: folders,
+  getId: (item) => item.id,
+  getTextValue: (item) => item.name,
+  getChildren: (item) => item.children ?? [],
+  defaultExpanded: ["docs"],
+  renderRow: (row, element, ctx) => {
+    const toggle = document.createElement("span");
+    toggle.textContent = row.expanded ? "▾" : "▸";
+    element.append(toggle);
+    ctx.part("toggle", toggle);
+
+    const label = document.createElement("span");
+    label.textContent = row.item.name;
+    element.append(label);
+    ctx.part("label", label);
+  },
+});
+```
+
+## Lifecycle
+
+`refresh()` re-renders after an external change; the tree already re-renders when controller
+state changes. `scrollToNode(id, { focus: true })` reveals lazy ancestors, scrolls and focuses.
+`destroy()` removes every element, listener and attribute the tree added.
+
+## Styling hooks
+
+| Attribute | Where | Purpose |
+| --- | --- | --- |
+| `data-slot="tree-item"` | row | Row container. |
+| `data-level`, `--tree-level` | row | Depth for indentation. |
+| `data-state="open\|closed"` | parent row | Expansion. |
+| `data-selected`, `data-checked`, `data-focused`, `data-cut` | row | State. |
+| `data-slot="tree-item-toggle"` / `checkbox"` / `label"` | parts | Interactive parts. |
+
+## Vietnamese messages
+
+```ts
+createTree(root, {
+  messages: {
+    loading: (label) => `Đang tải ${label}`,
+    loadError: (label, error) => `Không tải được ${label}. ${error}`,
+  },
+  // ...the rest of the options
+});
+```
+
+## Agent Skill
+
+See [skills/treeview-vanilla.md](https://github.com/zealakit/treeview/blob/main/skills/treeview-vanilla.md).
+
+## License
+
+MIT © Zealakit

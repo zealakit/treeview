@@ -12,8 +12,8 @@ alwaysApply: true
   `--tree-level` hooks; the consumer owns visual styling.
 - Import engine APIs only from the verified list in `../_plans-treeview/00-ui-engine-ref.md`.
   `/drag`, `createDragSession`, `createActiveDescendant` and `/clipboard` do not exist.
-- The engine peer is exact `"1.0.0-beta.1"` (X23) because core imports
-  `@zealakit/ui-engine/internal`. Never leak `RegionHandle` or `/internal` into a public type or
+- The engine peer is exact `"1.0.0-beta.1"` (X23). The F6 region uses `createRegion` from the
+  engine root (D30). Never leak `RegionHandle` or an internal engine handle into a public type or
   `.d.ts` (G6/NQ12).
 - Zero cross-component dependencies (X36): never name overlay, disclosure, omniselect, notice,
   pattern-input, chrono, datagrid or quill in code, config, comments or tests.

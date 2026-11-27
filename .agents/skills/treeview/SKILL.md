@@ -38,7 +38,7 @@ Import only from the verified subpaths (`_plans-treeview/00-ui-engine-ref.md`):
 | Announcements | `announce` (never create a live region) |
 | Client-only IDs | `createId` (adapters use framework `useId`/`$props.id()` for SSR) |
 | Modality | `getModality`, `subscribeModality` |
-| F6 region | `createRegion`, `getOwningRegion` (`/internal` — hidden from public types) |
+| F6 region | `createRegion`, `getOwningRegion` (engine root — hidden from public types) |
 | Focus helpers | `focusElement`, `getFocusableElements`, `isFocusable` |
 
 Do **not** write a second roving-focus, typeahead, Vietnamese folder, live region or layer stack.

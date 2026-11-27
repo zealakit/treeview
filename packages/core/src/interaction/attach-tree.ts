@@ -109,7 +109,8 @@ export function attachTreeInteractions<T>(
     const row = target.closest<HTMLElement>('[role="treeitem"]');
     if (row === null || !treeElement.contains(row)) return;
     const id = options.resolveId(row);
-    if (id !== null && controller.getFocusedId() !== id) controller.setFocused(id);
+    if (id !== null && controller.getFocusedId() !== id)
+      controller.setFocused(id);
   };
 
   treeElement.addEventListener("keydown", onKeyDown);

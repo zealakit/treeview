@@ -1,0 +1,24 @@
+{
+  "name": "@zealakit/treeview-react-example",
+  "version": "1.0.0-beta.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@zealakit/treeview-react": "workspace:*",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^5.0.4",
+    "rollup": "4.68.2",
+    "typescript": "^5.9.3",
+    "vite": "^7.1.12"
+  }
+}
