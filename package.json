@@ -59,7 +59,8 @@
     "dev:nextjs": "pnpm --filter @zealakit/treeview-nextjs-example run dev",
     "pack:packages": "node scripts/pack-packages.mjs",
     "readme:check": "node scripts/check-readmes.mjs",
-    "release:check": "pnpm check:local-engine && pnpm check && pnpm pack:packages"
+    "release:check": "pnpm check:local-engine && pnpm check && pnpm pack:packages",
+    "monitor": "node --strip-types monitor/server.ts"
   },
   "devDependencies": {
     "@types/node": "^24.19.0",
