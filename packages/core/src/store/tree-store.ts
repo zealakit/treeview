@@ -59,6 +59,10 @@ export type TreeStore<T> = {
   readonly selectAll: () => void;
   readonly clearSelection: () => void;
   readonly setFocused: (id: TreeKey | null) => void;
+  /** Drop state for removed ids (mutations own the focus fallback). */
+  readonly pruneState: (removed: ReadonlySet<TreeKey>) => void;
+  /** Rebuild the visible projection and notify subscribers. */
+  readonly refresh: () => void;
   readonly subscribe: (listener: () => void) => () => void;
   readonly getVersion: () => number;
 };
@@ -265,6 +269,31 @@ export function createTreeStore<T>(
       if (selectionFollowsFocus && id !== null && selectionMode !== "none") {
         store.select(id);
       }
+    },
+    pruneState(removed) {
+      const nextExpanded = new Set(expanded);
+      const nextSelected = new Set(selected);
+      for (const id of removed) {
+        nextExpanded.delete(id);
+        nextSelected.delete(id);
+      }
+      if (sameIdSet(nextExpanded, expanded) === false) {
+        expanded = nextExpanded;
+        expandedCtrl.sync(nextExpanded);
+      }
+      if (sameIdSet(nextSelected, selected) === false) {
+        selected = nextSelected;
+        selectedCtrl.sync(nextSelected);
+      }
+      if (anchorId !== null && removed.has(anchorId)) anchorId = null;
+      if (focused !== null && removed.has(focused)) {
+        focused = null;
+        focusedCtrl.sync(null);
+      }
+    },
+    refresh() {
+      rebuildVisible(model, expanded, flat);
+      emitter.notify();
     },
     subscribe: emitter.subscribe,
     getVersion: emitter.getVersion,
