@@ -30,6 +30,7 @@ runTreeContractSuite("svelte", {
           : { checkable: options.checkable }),
         validateName: options.validateName,
         draggable: options.draggable,
+        filterQuery: options.filterQuery,
         ...(options.onRename === undefined
           ? {}
           : { onRename: options.onRename }),

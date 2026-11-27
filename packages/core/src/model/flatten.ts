@@ -9,16 +9,24 @@ export type TreeFlatten = {
   visible: TreeKey[];
   indexOf: Map<TreeKey, number>;
   dirtyFrom: number;
+  /** Hide-mode filter projection; `null` keeps every model node visible. */
+  visibleIds: ReadonlySet<TreeKey> | null;
 };
 
 export function createFlatten(): TreeFlatten {
-  return { visible: [], indexOf: new Map(), dirtyFrom: 0 };
+  return {
+    visible: [],
+    indexOf: new Map(),
+    dirtyFrom: 0,
+    visibleIds: null,
+  };
 }
 
 /** Pure reference implementation used by rebuilds and property tests. */
 export function fullRecomputeVisible<T>(
   model: TreeModel<T>,
   expanded: ReadonlySet<TreeKey>,
+  visibleIds: ReadonlySet<TreeKey> | null = null,
 ): TreeKey[] {
   const visible: TreeKey[] = [];
   const walk = (id: TreeKey, seen: Set<TreeKey>): void => {
@@ -26,6 +34,7 @@ export function fullRecomputeVisible<T>(
     seen.add(id);
     const node = model.nodes.get(id);
     if (node === undefined) return;
+    if (visibleIds !== null && !visibleIds.has(id)) return;
     visible.push(id);
     if (!expanded.has(id) || node.children === null) return;
     for (const child of node.children) walk(child, seen);
@@ -40,7 +49,7 @@ export function rebuildVisible<T>(
   expanded: ReadonlySet<TreeKey>,
   flat: TreeFlatten,
 ): void {
-  flat.visible = fullRecomputeVisible(model, expanded);
+  flat.visible = fullRecomputeVisible(model, expanded, flat.visibleIds);
   flat.indexOf.clear();
   for (const [index, id] of flat.visible.entries()) flat.indexOf.set(id, index);
   flat.dirtyFrom = flat.visible.length;
@@ -87,7 +96,12 @@ export function spliceExpand<T>(
   if (index < 0) return;
   const node = model.nodes.get(id);
   if (node === undefined) return;
-  const inserted = collectVisibleChildren(model, expanded, node.children);
+  const inserted = collectVisibleChildren(
+    model,
+    expanded,
+    node.children,
+    flat.visibleIds,
+  );
   if (inserted.length === 0) return;
   flat.visible.splice(index + 1, 0, ...inserted);
   reindex(flat, index + 1);
@@ -132,6 +146,7 @@ function collectVisibleChildren<T>(
   model: TreeModel<T>,
   expanded: ReadonlySet<TreeKey>,
   children: readonly TreeKey[] | null,
+  flatVisible: ReadonlySet<TreeKey> | null = null,
 ): TreeKey[] {
   if (children === null) return [];
   const collected: TreeKey[] = [];
@@ -140,6 +155,7 @@ function collectVisibleChildren<T>(
     seen.add(id);
     const node = model.nodes.get(id);
     if (node === undefined) return;
+    if (flatVisible !== null && !flatVisible.has(id)) return;
     collected.push(id);
     if (!expanded.has(id) || node.children === null) return;
     for (const child of node.children) walk(child, seen);

@@ -67,6 +67,10 @@ runTreeContractSuite("vue", {
               ...(options.draggable === undefined
                 ? {}
                 : { draggable: options.draggable }),
+              ...(options.filterQuery === undefined
+                ? {}
+                : { filterQuery: options.filterQuery }),
+
               ...(options.validateName === undefined
                 ? {}
                 : { validateName: options.validateName }),

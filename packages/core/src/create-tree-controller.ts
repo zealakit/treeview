@@ -6,6 +6,9 @@ import type { TreeMessages } from "./a11y/messages.js";
 import type { CanDrop, MoveEvent, MoveResult, OnMove } from "./dnd/types.js";
 import { validateMove } from "./dnd/validate-move.js";
 import { createTreeModel } from "./model/create-tree-model.js";
+import { evaluateTreeFilter } from "./model/filter.js";
+import type { FilterMode, TreeFilterFn } from "./model/filter.js";
+import { normalizeFilterText } from "./model/normalize.js";
 import { createFlatten } from "./model/flatten.js";
 import { getPath } from "./model/find-path.js";
 import { createLazyLoader } from "./model/lazy.js";
@@ -97,6 +100,12 @@ export type TreeOptions<T> = {
   readonly warn?: ((message: string) => void) | undefined;
   readonly dir?: "ltr" | "rtl" | "auto" | undefined;
   readonly orientation?: TreeOrientation | undefined;
+  readonly filterQuery?: string | undefined;
+  readonly defaultFilterQuery?: string | undefined;
+  readonly onFilterQueryChange?: ((query: string) => void) | undefined;
+  readonly filter?: TreeFilterFn<T> | undefined;
+  readonly filterMode?: FilterMode | undefined;
+  readonly autoExpandMatched?: boolean | undefined;
   readonly region?: boolean | { readonly label?: string } | undefined;
   readonly onAction?: ((id: TreeKey) => void) | undefined;
 };
@@ -146,6 +155,11 @@ export type TreeController<T> = {
   readonly setFocused: (id: TreeKey | null) => void;
   readonly getFocusedId: () => TreeKey | null;
   readonly getVisibleIds: () => readonly TreeKey[];
+  readonly getFilterQuery: () => string;
+  readonly setFilterQuery: (query: string) => void;
+  readonly syncFilterQuery: (query: string) => void;
+  readonly isFilterMatch: (id: TreeKey) => boolean;
+  readonly isFilterAncestor: (id: TreeKey) => boolean;
   readonly canHaveChildren: (id: TreeKey) => boolean;
   readonly canDrag: (id: TreeKey) => boolean;
   readonly isDisabled: (id: TreeKey) => boolean;
@@ -158,8 +172,15 @@ export type TreeController<T> = {
   readonly clearDragState: () => void;
   readonly getSiblingIds: (id: TreeKey) => readonly TreeKey[];
   readonly runAction: (id: TreeKey) => void;
-  readonly handleKey: (key: string, modifiers?: KeyModifiers) => boolean;
-  readonly handleKeyEvent: (event: KeyboardEvent) => boolean;
+  readonly handleKey: (
+    key: string,
+    modifiers?: KeyModifiers,
+    dir?: "ltr" | "rtl",
+  ) => boolean;
+  readonly handleKeyEvent: (
+    event: KeyboardEvent,
+    dir?: "ltr" | "rtl",
+  ) => boolean;
   readonly startRename: (id: TreeKey) => boolean;
   readonly commitRename: (value: string) => Promise<boolean>;
   readonly cancelRename: () => void;
@@ -244,6 +265,24 @@ export function createTreeController<T>(
     isDisabled: options.isDisabled,
     warn: options.warn,
   });
+
+  const filterMode: FilterMode = options.filterMode ?? "hide";
+  let filterQuery = options.filterQuery ?? options.defaultFilterQuery ?? "";
+  const filterMatcher: TreeFilterFn<T> =
+    options.filter ??
+    ((item, query) =>
+      normalizeFilterText(
+        options.getTextValue?.(item) ?? String(options.getId(item)),
+      ).includes(normalizeFilterText(query)));
+  let filterResult = evaluateTreeFilter(
+    model,
+    filterQuery,
+    filterMatcher,
+    filterMode,
+  );
+  flat.visibleIds = filterResult.visibleIds;
+  let preFilterExpanded: TreeKey[] | null = null;
+  const filterControlled = options.filterQuery !== undefined;
 
   const checkOptions =
     typeof options.checkable === "object" ? options.checkable : {};
@@ -343,6 +382,33 @@ export function createTreeController<T>(
     store.emitter.notify();
   };
 
+  const applyFilter = (query: string): void => {
+    filterQuery = query;
+    filterResult = evaluateTreeFilter(model, query, filterMatcher, filterMode);
+    flat.visibleIds = filterResult.visibleIds;
+    if (filterResult.active) {
+      if (options.autoExpandMatched !== false) {
+        if (preFilterExpanded === null) {
+          preFilterExpanded = [...store.getExpandedIds()];
+        }
+        store.setExpandedIds([
+          ...new Set([...store.getExpandedIds(), ...filterResult.ancestorIds]),
+        ]);
+      }
+    } else if (preFilterExpanded !== null) {
+      store.setExpandedIds(preFilterExpanded);
+      preFilterExpanded = null;
+    }
+    store.refresh();
+  };
+
+  if (filterResult.active && options.autoExpandMatched !== false) {
+    preFilterExpanded = [...store.getExpandedIds()];
+    store.setExpandedIds([
+      ...new Set([...store.getExpandedIds(), ...filterResult.ancestorIds]),
+    ]);
+  }
+
   const detach = (id: TreeKey): void => {
     const node = model.nodes.get(id);
     if (node === undefined) return;
@@ -440,7 +506,7 @@ export function createTreeController<T>(
     }
   };
 
-  const dir = options.dir ?? "ltr";
+  const dir = options.dir ?? "auto";
   const orientation: TreeOrientation = options.orientation ?? "vertical";
   const runAction = (id: TreeKey): void => {
     if (options.onAction !== undefined) {
@@ -566,6 +632,20 @@ export function createTreeController<T>(
     setFocused: store.setFocused,
     getFocusedId: store.getFocusedId,
     getVisibleIds: store.getVisibleIds,
+    getFilterQuery: () => filterQuery,
+    setFilterQuery(query) {
+      if (filterControlled) {
+        options.onFilterQueryChange?.(query);
+        return;
+      }
+      applyFilter(query);
+    },
+    syncFilterQuery(query) {
+      if (query === filterQuery) return;
+      applyFilter(query);
+    },
+    isFilterMatch: (id) => filterResult.matchedIds.has(id),
+    isFilterAncestor: (id) => filterResult.ancestorIds.has(id),
     getSiblingIds(id) {
       const node = model.nodes.get(id);
       if (node === undefined) return [];
@@ -573,18 +653,28 @@ export function createTreeController<T>(
         ? [...model.roots]
         : [...(model.nodes.get(node.parentId)?.children ?? [])];
     },
-    handleKey(key, modifiers) {
-      return handleTreeKey(controller, key, modifiers);
+    handleKey(key, modifiers, resolved) {
+      return handleTreeKey(
+        controller,
+        key,
+        modifiers,
+        resolved === undefined ? {} : { dir: resolved },
+      );
     },
-    handleKeyEvent(event) {
-      return handleTreeKey(controller, event.key, {
-        ctrl: event.ctrlKey,
-        meta: event.metaKey,
-        alt: event.altKey,
-        shift: event.shiftKey,
-        isComposing: event.isComposing,
-        keyCode: event.keyCode,
-      });
+    handleKeyEvent(event, resolved) {
+      return handleTreeKey(
+        controller,
+        event.key,
+        {
+          ctrl: event.ctrlKey,
+          meta: event.metaKey,
+          alt: event.altKey,
+          shift: event.shiftKey,
+          isComposing: event.isComposing,
+          keyCode: event.keyCode,
+        },
+        resolved === undefined ? {} : { dir: resolved },
+      );
     },
     startRename(id) {
       const node = model.nodes.get(id);

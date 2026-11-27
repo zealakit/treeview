@@ -139,6 +139,21 @@ const treeProps = {
     type: Function as PropType<(event: TreeContextMenuEvent) => void>,
     default: undefined,
   },
+  filterQuery: { type: String, default: undefined },
+  defaultFilterQuery: { type: String, default: undefined },
+  onFilterQueryChange: {
+    type: Function as PropType<(query: string) => void>,
+    default: undefined,
+  },
+  filter: {
+    type: Function as PropType<(item: Item, query: string) => boolean>,
+    default: undefined,
+  },
+  filterMode: {
+    type: String as PropType<"hide" | "highlight">,
+    default: undefined,
+  },
+  autoExpandMatched: { type: Boolean, default: undefined },
   draggable: {
     type: [Boolean, Object] as PropType<boolean | TreeDragConfig>,
     default: undefined,
@@ -281,6 +296,7 @@ export const Tree = defineComponent({
           "aria-multiselectable": aria["aria-multiselectable"],
           "aria-orientation": controller.orientation,
           "data-orientation": controller.orientation,
+          dir: controller.dir === "auto" ? undefined : controller.dir,
           "data-slot": "tree",
         }),
         slots.default?.(),

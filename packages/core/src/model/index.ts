@@ -5,3 +5,5 @@ export * from "./find-path.js";
 export * from "./rows.js";
 export * from "./mutate.js";
 export * from "./lazy.js";
+export * from "./normalize.js";
+export * from "./filter.js";

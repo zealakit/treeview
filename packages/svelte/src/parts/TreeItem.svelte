@@ -58,6 +58,8 @@
   data-error={row.loadState === "error" ? "true" : undefined}
   data-cut={row.cut ? "true" : undefined}
   data-pending={row.pending ? "true" : undefined}
+  data-filter-match={tree.controller.isFilterMatch(row.id) ? "true" : undefined}
+  data-filter-ancestor={tree.controller.isFilterAncestor(row.id) ? "true" : undefined}
   style:--tree-level={row.level}
 >
   <div data-slot="tree-item-row">{@render children?.()}</div>

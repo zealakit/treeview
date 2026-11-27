@@ -115,6 +115,10 @@ function rowProps<T>(
     "data-error": row.loadState === "error" ? "true" : undefined,
     "data-cut": row.cut ? "true" : undefined,
     "data-pending": row.pending ? "true" : undefined,
+    "data-filter-match": controller.isFilterMatch(row.id) ? "true" : undefined,
+    "data-filter-ancestor": controller.isFilterAncestor(row.id)
+      ? "true"
+      : undefined,
     style: { "--tree-level": row.level },
   };
 }

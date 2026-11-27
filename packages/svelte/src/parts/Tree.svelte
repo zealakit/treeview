@@ -194,6 +194,7 @@
   data-slot="tree"
   aria-orientation={tree.controller.orientation}
   data-orientation={tree.controller.orientation}
+  dir={tree.controller.dir === "auto" ? undefined : tree.controller.dir}
   aria-label={ariaLabel}
   aria-labelledby={ariaLabelledby}
 >

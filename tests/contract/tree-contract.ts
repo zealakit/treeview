@@ -18,6 +18,7 @@ export type ContractMountOptions = {
   readonly onRename?: (id: string, name: string) => boolean;
   readonly validateName?: (name: string) => string | null;
   readonly draggable?: boolean;
+  readonly filterQuery?: string;
   readonly loadChildren?: (id: string) => Promise<readonly ContractItem[]>;
   readonly onContextMenu?: (event: {
     id: string;
@@ -227,6 +228,28 @@ export function runTreeContractSuite(
       await tree.rerender();
       assert.equal(root.tabIndex, 0);
       assert.ok(tree.container.querySelector('[data-slot="tree-empty"]'));
+    } finally {
+      await tree.cleanup();
+    }
+  });
+
+  test(`[TV-CT-13] ${name}: filtering flags matches and ancestors`, async () => {
+    const tree = await driver.mount({
+      items: ITEMS,
+      defaultExpanded: ["a"],
+      filterQuery: "bao",
+    });
+    try {
+      await tree.rerender();
+      const root = treeRoot(tree.container);
+      const matched = root?.querySelector('[data-filter-match="true"]');
+      assert.ok(matched);
+      const ancestor = root?.querySelector('[data-filter-ancestor="true"]');
+      assert.ok(ancestor);
+      assert.equal(
+        tree.container.querySelector('[data-slot="tree-item"]'),
+        ancestor,
+      );
     } finally {
       await tree.cleanup();
     }

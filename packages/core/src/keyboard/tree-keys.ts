@@ -59,7 +59,9 @@ export function handleTreeKey(
   controller: KeyboardController,
   key: string,
   modifiers: KeyModifiers = {},
+  options: { readonly dir?: "ltr" | "rtl" } = {},
 ): boolean {
+  const dir = options.dir ?? controller.dir;
   if (modifiers.isComposing === true || modifiers.keyCode === 229) return false;
 
   const ctrl = modifiers.ctrl === true || modifiers.meta === true;
@@ -115,8 +117,7 @@ export function handleTreeKey(
   }
 
   if (key === "ArrowRight" || key === "ArrowLeft") {
-    const forward =
-      controller.dir === "rtl" ? key === "ArrowLeft" : key === "ArrowRight";
+    const forward = dir === "rtl" ? key === "ArrowLeft" : key === "ArrowRight";
     if (focused === null) return false;
     if (shift) return false;
     if (forward) {

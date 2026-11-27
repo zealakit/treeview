@@ -137,6 +137,7 @@ export function Tree<T>(props: TreeProps<T>): ReactElement {
         "aria-multiselectable": treeAria["aria-multiselectable"],
         "aria-orientation": controller.orientation,
         "data-orientation": controller.orientation,
+        dir: controller.dir === "auto" ? undefined : controller.dir,
         className: props.className,
         "data-slot": "tree",
       },

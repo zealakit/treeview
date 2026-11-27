@@ -25,6 +25,7 @@
     selectionMode?: "none" | "single" | "multiple";
     checkable?: boolean;
     draggable?: boolean;
+    filterQuery?: string;
     onRename?: (id: string, name: string) => boolean;
     validateName?: (name: string) => string | null;
     loadChildren?: (id: string) => Promise<readonly Item[]>;
@@ -41,6 +42,7 @@
     selectionMode,
     checkable,
     draggable,
+    filterQuery,
     onRename,
     validateName,
     loadChildren,
@@ -60,6 +62,7 @@
   {selectionMode}
   {defaultExpanded}
   {draggable}
+  {filterQuery}
   {onRename}
   {validateName}
   {onContextMenu}

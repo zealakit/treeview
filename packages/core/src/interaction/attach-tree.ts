@@ -2,6 +2,7 @@ import { getModality, subscribeModality } from "@zealakit/ui-engine";
 import { isImeComposing } from "@zealakit/ui-engine/keyboard";
 import type { TreeKey } from "../model/types.js";
 import type { TreeController } from "../create-tree-controller.js";
+import { resolveDir } from "./dir.js";
 import { attachPointer } from "./pointer.js";
 import { createTreeRoving } from "./roving.js";
 import { createTreeTypeahead } from "./typeahead.js";
@@ -85,7 +86,10 @@ export function attachTreeInteractions<T>(
       return;
     }
     if (event.key === "Tab") return;
-    const handled = controller.handleKeyEvent(event);
+    const handled = controller.handleKeyEvent(
+      event,
+      resolveDir(treeElement, controller.dir),
+    );
     if (handled) {
       event.preventDefault();
       const focused = controller.getFocusedId();

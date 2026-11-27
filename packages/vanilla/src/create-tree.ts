@@ -106,6 +106,11 @@ export function createTree<T>(
   root.id = treeId;
   root.setAttribute("aria-orientation", controller.orientation);
   root.setAttribute("data-orientation", controller.orientation);
+  if (controller.dir === "auto") {
+    root.removeAttribute("dir");
+  } else {
+    root.setAttribute("dir", controller.dir);
+  }
   if (controller.selectionMode === "multiple") {
     root.setAttribute("aria-multiselectable", "true");
   } else {
@@ -176,6 +181,16 @@ export function createTree<T>(
     else el.removeAttribute("data-cut");
     if (row.pending) el.setAttribute("data-pending", "true");
     else el.removeAttribute("data-pending");
+    if (controller.isFilterMatch(row.id)) {
+      el.setAttribute("data-filter-match", "true");
+    } else {
+      el.removeAttribute("data-filter-match");
+    }
+    if (controller.isFilterAncestor(row.id)) {
+      el.setAttribute("data-filter-ancestor", "true");
+    } else {
+      el.removeAttribute("data-filter-ancestor");
+    }
 
     const aria = getRowAriaProps(
       row,
@@ -479,6 +494,7 @@ export function createTree<T>(
       root.removeAttribute("role");
       root.removeAttribute("aria-orientation");
       root.removeAttribute("data-orientation");
+      root.removeAttribute("dir");
       root.removeAttribute("aria-label");
       root.removeAttribute("aria-labelledby");
       root.removeAttribute("aria-multiselectable");
