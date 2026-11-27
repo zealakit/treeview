@@ -9,6 +9,7 @@ import type { SelectionMode, TreeKey, TreeModel } from "../model/types.js";
 import {
   applySelection,
   orderTreeKeys,
+  pruneSelection,
   selectAllIds,
 } from "../selection/selection.js";
 import type { SelectionKind } from "../selection/selection.js";
@@ -63,6 +64,8 @@ export type TreeStore<T> = {
   readonly pruneState: (removed: ReadonlySet<TreeKey>) => void;
   /** Rebuild the visible projection and notify subscribers. */
   readonly refresh: () => void;
+  readonly setExpandedIds: (ids: readonly TreeKey[]) => void;
+  readonly setSelectedIds: (ids: readonly TreeKey[]) => void;
   readonly subscribe: (listener: () => void) => () => void;
   readonly getVersion: () => number;
 };
@@ -293,6 +296,17 @@ export function createTreeStore<T>(
     },
     refresh() {
       rebuildVisible(model, expanded, flat);
+      emitter.notify();
+    },
+    setExpandedIds(ids) {
+      const next = new Set(ids);
+      if (!applyExpanded(next) && expandedCtrl.controlled) return;
+      rebuildVisible(model, expanded, flat);
+      emitter.notify();
+    },
+    setSelectedIds(ids) {
+      const next = pruneSelection(new Set(ids), model);
+      if (!applySelected(next, null) && selectedCtrl.controlled) return;
       emitter.notify();
     },
     subscribe: emitter.subscribe,

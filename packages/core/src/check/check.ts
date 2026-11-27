@@ -34,6 +34,7 @@ export type CheckStateStore<T> = {
   /** Called after lazy children are attached, before their aggregate is rebuilt. */
   readonly onChildrenLoaded: (parentId: TreeKey) => void;
   readonly forget: (ids: Iterable<TreeKey>) => void;
+  readonly recomputeAll: () => void;
 };
 
 /**
@@ -233,6 +234,18 @@ export function createCheckState<T>(
     toggleCheck,
     applyInitialChecked,
     onChildrenLoaded,
+    recomputeAll() {
+      const walk = (id: TreeKey, seen: Set<TreeKey>): void => {
+        if (seen.has(id)) return;
+        seen.add(id);
+        const node = model.nodes.get(id);
+        if (node === undefined || node.children === null) return;
+        for (const child of node.children) walk(child, seen);
+        if (!isLeafLike(node)) recomputeAgg(id);
+      };
+      const seenIds = new Set<TreeKey>();
+      for (const root of model.roots) walk(root, seenIds);
+    },
     forget(ids) {
       for (const id of ids) {
         ownChecked.delete(id);
