@@ -147,8 +147,14 @@ export type TreeController<T> = {
   readonly getFocusedId: () => TreeKey | null;
   readonly getVisibleIds: () => readonly TreeKey[];
   readonly canHaveChildren: (id: TreeKey) => boolean;
+  readonly canDrag: (id: TreeKey) => boolean;
+  readonly isDisabled: (id: TreeKey) => boolean;
   readonly maxDepth: number | undefined;
   readonly messages: TreeMessages;
+  readonly announce: (
+    message: string,
+    options?: { readonly politeness?: "polite" | "assertive" },
+  ) => void;
   readonly clearDragState: () => void;
   readonly getSiblingIds: (id: TreeKey) => readonly TreeKey[];
   readonly runAction: (id: TreeKey) => void;
@@ -460,8 +466,16 @@ export function createTreeController<T>(
     dir,
     orientation,
     canHaveChildren: isContainer,
+    canDrag,
+    isDisabled: (id) => {
+      const node = model.nodes.get(id);
+      return node === undefined
+        ? true
+        : (options.isDisabled?.(node.item) ?? false);
+    },
     maxDepth: options.maxDepth,
     messages,
+    announce,
     clearDragState: () => {
       bump();
     },
