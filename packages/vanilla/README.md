@@ -77,6 +77,29 @@ createTree(root, {
 });
 ```
 
+## Layout and orientation
+
+Rows render `[data-slot="tree-item-row"]` and nested groups render
+`[role="group"][data-slot="tree-group"]` as its sibling. Style the row, never the treeitem.
+
+```css
+[data-slot="tree-item"] { display: block; }
+[data-slot="tree-item-row"] { display: flex; align-items: center; gap: 0.375rem; min-height: 2rem; }
+[role="tree"][data-orientation="horizontal"] [data-slot="tree-item"] { display: flex; flex-direction: row; gap: 1.5rem; }
+```
+
+## Phase 2 options
+
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `orientation` | `"vertical" \| "horizontal"` | `"vertical"` | Diagram direction; horizontal uses Left/Right for depth. |
+| `draggable` | `boolean \| TreeDragConfig` | `false` | Wires engine drag sessions; render a `drag-handle` part for a grip. |
+| `filterQuery` | `string` | `""` | Hide or highlight matching rows. |
+| `filterMode` | `"hide" \| "highlight"` | `"hide"` | Filter presentation. |
+| `dir` | `"ltr" \| "rtl" \| "auto"` | `"auto"` | Resolves against the mounted element. |
+| `animate` | `boolean` | `false` | Keeps a collapsing group until `waitForExit` settles. |
+| `virtualize` | `{ estimateRowHeight, overscan? }` | — | Renders a windowed flat slice. |
+
 ## Agent Skill
 
 See [skills/treeview-vanilla.md](https://github.com/zealakit/treeview/blob/main/skills/treeview-vanilla.md).

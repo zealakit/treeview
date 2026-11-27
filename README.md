@@ -1,12 +1,12 @@
 # Zealakit TreeView
 
-Accessible, zero-dependency headless tree view primitives for React, Vue, Svelte and vanilla
-JavaScript. Use it when your design system's tree is hard to restyle, or when you need keyboard
-navigation, tri-state checks and lazy loading without a full UI kit.
+[English](https://github.com/zealakit/treeview/blob/main/README.md) | [Tiếng Việt](https://github.com/zealakit/treeview/blob/main/README_VI.md) | [中文](https://github.com/zealakit/treeview/blob/main/README_CN.md)
 
-- One framework-free core: data model, flattening, selection, checks, lazy loading, move rules.
+Accessible, zero-dependency headless tree view primitives for React, Vue, Svelte and vanilla JavaScript. Use it when your design system's tree is hard to restyle, or when you need keyboard navigation, tri-state checks, filtering, drag and drop and lazy loading without a full UI kit.
+
+- One framework-free core: model, flattening, selection, checks, drag rules, filters, virtualization.
 - Four adapters: React, Vue, Svelte and a programmatic vanilla API.
-- Styling is yours: structural `data-*` hooks and a `--tree-level` variable only.
+- One row recipe: `[data-slot="tree-item-row"]` inside every `[role="treeitem"]`, with the nested group as its sibling.
 
 > **Note**
 >
@@ -21,8 +21,7 @@ navigation, tri-state checks and lazy loading without a full UI kit.
 | `@zealakit/treeview-svelte` | Svelte 5 | [README](https://github.com/zealakit/treeview/blob/main/packages/svelte/README.md) |
 | `@zealakit/treeview-vanilla` | Vanilla JS | [README](https://github.com/zealakit/treeview/blob/main/packages/vanilla/README.md) |
 
-Every package installs independently and shares one exact peer,
-`@zealakit/ui-engine@1.0.0-beta.1`.
+Every package installs independently and shares one exact peer, `@zealakit/ui-engine@1.0.0-beta.1`.
 
 ## Installation
 
@@ -33,9 +32,59 @@ npm i @zealakit/treeview-svelte @zealakit/ui-engine@1.0.0-beta.1
 npm i @zealakit/treeview-vanilla @zealakit/ui-engine@1.0.0-beta.1
 ```
 
+## Row layout and orientation
+
+Every row renders a content wrapper and keeps the nested group outside it. This is the structure your CSS must target:
+
+```html
+<div role="treeitem" data-slot="tree-item" data-level="1" data-state="open" data-orientation="vertical">
+  <div data-slot="tree-item-row">
+    <span data-slot="tree-item-toggle"></span>
+    <span data-slot="tree-item-label">Documents</span>
+  </div>
+  <div role="group" data-slot="tree-group" data-state="open">
+    <div role="treeitem" data-slot="tree-item" data-level="2">…</div>
+  </div>
+</div>
+```
+
+Put `display: flex` on the row, never on the treeitem. In vertical mode rows stack; in `orientation="horizontal"` the treeitem itself becomes a horizontal flex container and the group stacks below the row, producing a branching diagram.
+
+```css
+[data-slot="tree-item"] { display: block; }
+[data-slot="tree-item-row"] {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2rem;
+  padding-inline-start: calc((var(--tree-level) - 1) * 1.25rem + 0.5rem);
+}
+[role="tree"][data-orientation="horizontal"] [data-slot="tree-item"] {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 1.5rem;
+}
+[role="tree"][data-orientation="horizontal"] [data-slot="tree-group"] {
+  display: flex;
+  flex-direction: column;
+}
+```
+
+## Phase 2 capabilities
+
+| Feature | Option or hook | Markup |
+| --- | --- | --- |
+| Horizontal layout | `orientation="horizontal"` | `aria-orientation`, `data-orientation` on the tree |
+| Pointer drag and drop | `draggable` + `TreeItemDragHandle` | `data-dragging`, `data-drop-position`, `data-drop-valid` |
+| Filtering | `filterQuery`, `filterMode`, `autoExpandMatched` | `data-filter-match`, `data-filter-ancestor` |
+| RTL | `dir="ltr" \| "rtl" \| "auto"` | `dir` on the tree when explicit |
+| Animated collapse | `animate` | group `data-state="closing"` until the exit ends |
+| Virtualization | `virtualize={{ estimateRowHeight }}` | `tree-virtual-spacer`, `tree-virtual-inner` |
+
 ## Examples
 
-Each example is a runnable integration reference:
+Each example is a runnable four-case showcase (vertical, horizontal, folder structure and interactive drag-and-drop):
 
 ```bash
 pnpm --filter @zealakit/treeview-vanilla-example dev

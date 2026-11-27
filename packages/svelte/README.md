@@ -78,6 +78,29 @@ const messages = {
 };
 ```
 
+## Layout and orientation
+
+`TreeItem.svelte` wraps its children snippet in `[data-slot="tree-item-row"]` and keeps
+`TreeGroup` as a sibling. Style the row, never the treeitem.
+
+```css
+[data-slot="tree-item"] { display: block; }
+[data-slot="tree-item-row"] { display: flex; align-items: center; gap: 0.375rem; min-height: 2rem; }
+[role="tree"][data-orientation="horizontal"] [data-slot="tree-item"] { display: flex; flex-direction: row; gap: 1.5rem; }
+```
+
+## Phase 2 props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `orientation` | `"vertical" \| "horizontal"` | `"vertical"` | Diagram direction. |
+| `draggable` | `boolean \| TreeDragConfig` | `false` | Adds drag sessions; pair with `TreeItemDragHandle`. |
+| `filterQuery` / `defaultFilterQuery` | `string` | `""` | Filtering input. |
+| `filterMode` | `"hide" \| "highlight"` | `"hide"` | Filter presentation. |
+| `dir` | `"ltr" \| "rtl" \| "auto"` | `"auto"` | RTL support. |
+| `animate` | `boolean` | `false` | Animated collapse state. |
+| `virtualize` | `{ estimateRowHeight, overscan? }` | — | Windowed rows. |
+
 ## Agent Skill
 
 See [skills/treeview-svelte.md](https://github.com/zealakit/treeview/blob/main/skills/treeview-svelte.md).
