@@ -1,0 +1,88 @@
+# @zealakit/treeview-vue
+
+Headless tree view parts for Vue 3.5+. `useTree` owns the framework-free controller; the parts
+render ARIA and `data-*` state and leave styling to you.
+
+> **Note**
+>
+> TreeView is not a replacement for a full UI library. Use it when your design system's tree is hard to restyle — or when you need accessible keyboard navigation, tri-state checks, and lazy loading without pulling in a full UI kit.
+
+## Install
+
+```bash
+npm i @zealakit/treeview-vue @zealakit/ui-engine@1.0.0-beta.1
+```
+
+Vue 3.5+ is supported. The engine peer is exact (`1.0.0-beta.1`).
+
+## Quick start
+
+```vue
+<script setup lang="ts">
+import { Tree, TreeItems, TreeItem, TreeItemLabel, TreeItemToggle } from "@zealakit/treeview-vue";
+</script>
+
+<template>
+  <Tree
+    aria-label="Files"
+    :items="items"
+    :get-id="(item) => item.id"
+    :get-text-value="(item) => item.name"
+    :get-children="(item) => item.children ?? []"
+    :default-expanded="['docs']"
+  >
+    <TreeItems v-slot="{ row: item }">
+      <TreeItem :row="item">
+        <TreeItemToggle />
+        <TreeItemLabel>{{ item.item.name }}</TreeItemLabel>
+      </TreeItem>
+    </TreeItems>
+  </Tree>
+</template>
+```
+
+## Props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `items` | `readonly T[]` | **required** | Flat or nested data. |
+| `getId` | `(item) => TreeKey` | **required** | Stable id. |
+| `getChildren` | `(item) => T[] \| null` | — | Nested data; `null` marks a lazy branch. |
+| `selectionMode` | `"none" \| "single" \| "multiple"` | `"single"` | Selection model. |
+| `checkable` | `boolean \| CheckableOptions` | — | Tri-state checkboxes. |
+| `expanded` / `selected` / `checked` | `TreeKey[]` | — | Controlled or `v-model:*` fields. |
+| `loadChildren` | `(id, item, signal) => Promise<T[]>` | — | Lazy loading with abort support. |
+| `onMove` / `onRename` | callbacks | — | Optimistic move and inline rename. |
+| `onContextMenu` | `(event) => void` | — | Emits `{ id, ids, clientX, clientY }`. |
+
+## Parts
+
+`TreeItems` (scoped slot), `TreeItem`, `TreeGroup`, `TreeItemIndent`, `TreeItemToggle`,
+`TreeItemCheckbox`, `TreeItemLabel`, `TreeItemStatus`, `TreeItemRenameInput`,
+`TreeItemRenameError`, `TreeItemAction`, `TreeEmpty`. No `.vue` SFCs are shipped.
+
+## Styling hooks
+
+| Attribute | Where | Purpose |
+| --- | --- | --- |
+| `data-slot` | every part | Stable selector. |
+| `--tree-level` | row | Indentation depth. |
+| `data-state="open\|closed"` | parent row | Expansion. |
+| `data-selected`, `data-checked`, `data-focused` | row | State. |
+
+## Vietnamese messages
+
+```ts
+const messages = {
+  loading: (label: string) => `Đang tải ${label}`,
+  loadError: (label: string, error: string) => `Không tải được ${label}. ${error}`,
+};
+```
+
+## Agent Skill
+
+See [skills/treeview-vue.md](https://github.com/zealakit/treeview/blob/main/skills/treeview-vue.md).
+
+## License
+
+MIT © Zealakit

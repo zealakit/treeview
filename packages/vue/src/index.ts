@@ -1,7 +1,32 @@
-/**
- * Package marker for @zealakit/treeview-vue.
- *
- * Kept as a type-only export so the scaffold builds an empty, side-effect-free
- * entry before the real implementation lands.
- */
-export type TreePackageMarker = "treeview-vue";
+export { useTree } from "./use-tree.js";
+export type { TreeHandle, UseTreeOptions } from "./use-tree.js";
+export { Tree } from "./tree.js";
+export type { TreeProps } from "./tree.js";
+export { TreeContextKey, useTreeContext } from "./tree-context.js";
+export type { TreeContextValue } from "./tree-context.js";
+export {
+  TreeItem,
+  TreeGroup,
+  TreeItems,
+  TreeItemIndent,
+  TreeItemToggle,
+  TreeItemCheckbox,
+  TreeItemLabel,
+  TreeItemStatus,
+  TreeItemRenameInput,
+  TreeItemRenameError,
+  TreeItemAction,
+  TreeEmpty,
+} from "./parts.js";
+export type { TreeItemProps } from "./parts.js";
+export type {
+  CheckState,
+  CheckStrategy,
+  SelectionMode,
+  TreeContextMenuEvent,
+  TreeController,
+  TreeKey,
+  TreeMessages,
+  TreeOptions,
+  TreeRow,
+} from "@zealakit/treeview-core";
