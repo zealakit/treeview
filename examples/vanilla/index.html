@@ -8,18 +8,52 @@
   <body>
     <main>
       <h1>Zealakit TreeView</h1>
-      <p>Two views on one core: a folder tree and a permission tree.</p>
-      <section>
-        <h2>Folder tree</h2>
-        <div id="folders" aria-label="Folders"></div>
-        <p id="folder-status" aria-live="polite"></p>
-        <p id="menu-log"></p>
-      </section>
-      <section>
-        <h2>Permission tree</h2>
-        <div id="permissions" aria-label="Permissions"></div>
-        <pre id="permission-output"></pre>
-      </section>
+      <p class="lead">Four polished modes on one headless core: vertical, horizontal, folder explorer and an interactive drag-and-drop tree.</p>
+      <div class="grid">
+        <section class="card" id="demo-vertical">
+          <h2>Vertical tree</h2>
+          <p>Document outline with Vietnamese-aware filtering.</p>
+          <div class="toolbar">
+            <input type="search" id="vertical-filter" placeholder="Filter (try “bao”)" aria-label="Filter documents" />
+            <button type="button" id="vertical-expand">Expand all</button>
+            <button type="button" id="vertical-collapse">Collapse all</button>
+          </div>
+          <div id="vertical-tree" aria-label="Documents"></div>
+        </section>
+
+        <section class="card" id="demo-horizontal">
+          <h2>Horizontal tree</h2>
+          <p>Architecture branching diagram; Left/Right expand and dive.</p>
+          <div id="horizontal-tree" aria-label="Architecture"></div>
+        </section>
+
+        <section class="card" id="demo-folders">
+          <h2>Folder structure</h2>
+          <p>Lazy cloud drives with retry, F2 rename and a context menu.</p>
+          <div class="toolbar">
+            <button type="button" id="folder-rename">Rename (F2)</button>
+            <span class="hint" id="folder-status" aria-live="polite">Ready</span>
+          </div>
+          <div class="tree-folders" id="folder-tree" aria-label="Folders"></div>
+          <div class="menu" id="folder-menu" role="menu" hidden>
+            <button type="button" role="menuitem" data-action="rename">Rename</button>
+            <button type="button" role="menuitem" data-action="new">New folder</button>
+            <button type="button" role="menuitem" data-action="delete">Delete</button>
+          </div>
+        </section>
+
+        <section class="card tree-animated" id="demo-interactive">
+          <h2>Interactive tree</h2>
+          <p>Pointer drag &amp; drop, tri-state checks, keyboard move, RTL and animated collapse.</p>
+          <div class="toolbar">
+            <button type="button" id="interactive-dir">Toggle RTL (ltr)</button>
+            <button type="button" id="interactive-animate">Animation: on</button>
+            <span class="hint" id="interactive-status">Drag a row or use the checkboxes.</span>
+          </div>
+          <div id="interactive-tree" aria-label="Interactive tree"></div>
+          <p class="readout" id="interactive-readout">checked: []</p>
+        </section>
+      </div>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>
