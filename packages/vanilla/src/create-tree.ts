@@ -1,4 +1,5 @@
 import { announce as engineAnnounce, createId } from "@zealakit/ui-engine";
+import { waitForExit } from "@zealakit/ui-engine/presence";
 import {
   attachContextMenu,
   attachRenameInput,
@@ -97,8 +98,11 @@ export function createTree<T>(
   const rowElements = new Map<TreeKey, RowEntry<T>>();
   const elementToId = new Map<HTMLElement, TreeKey>();
   const groups = new Map<TreeKey, HTMLElement>();
+  const closingTokens = new Map<TreeKey, number>();
   const renameCleanups = new Map<TreeKey, () => void>();
   let emptyElement: HTMLElement | null = null;
+  let virtualSpacer: HTMLElement | null = null;
+  let virtualInner: HTMLElement | null = null;
   let destroyed = false;
   let refreshing = false;
 
@@ -303,10 +307,89 @@ export function createTree<T>(
     return group;
   };
 
+  const removeGroup = (id: TreeKey): void => {
+    const group = groups.get(id);
+    if (group === undefined) return;
+    closingTokens.set(id, (closingTokens.get(id) ?? 0) + 1);
+    group.remove();
+    groups.delete(id);
+  };
+
+  const beginClosing = (id: TreeKey, group: HTMLElement): void => {
+    const token = (closingTokens.get(id) ?? 0) + 1;
+    closingTokens.set(id, token);
+    group.setAttribute("data-state", "closing");
+    void waitForExit(group).then(() => {
+      if (closingTokens.get(id) !== token) return;
+      if (controller.isExpanded(id)) return;
+      group.remove();
+      if (groups.get(id) === group) groups.delete(id);
+    });
+  };
+
+  const ensureVirtualShell = (): {
+    spacer: HTMLElement;
+    inner: HTMLElement;
+  } => {
+    if (virtualSpacer === null) {
+      virtualSpacer = document.createElement("div");
+      virtualSpacer.setAttribute("data-slot", "tree-virtual-spacer");
+      virtualInner = document.createElement("div");
+      virtualInner.setAttribute("data-slot", "tree-virtual-inner");
+      virtualSpacer.append(virtualInner);
+      root.append(virtualSpacer);
+    }
+    if (virtualInner === null) {
+      virtualInner = document.createElement("div");
+      virtualInner.setAttribute("data-slot", "tree-virtual-inner");
+      virtualSpacer.append(virtualInner);
+    }
+    return { spacer: virtualSpacer, inner: virtualInner };
+  };
+
+  const refreshVirtual = (): void => {
+    const { spacer, inner } = ensureVirtualShell();
+    const viewport = root.clientHeight > 0 ? root.clientHeight : 400;
+    const range = controller.getVirtualRange(root.scrollTop, viewport);
+    spacer.style.setProperty("height", `${range.totalSize}px`);
+    inner.style.setProperty("transform", `translateY(${range.offsetTop}px)`);
+    const wanted = new Set<TreeKey>();
+    for (let index = range.start; index < range.end; index += 1) {
+      const row = controller.getRowAt(index);
+      if (row === null) continue;
+      wanted.add(row.id);
+      let entry = rowElements.get(row.id);
+      if (entry === undefined) {
+        const el = document.createElement("div");
+        el.setAttribute("role", "treeitem");
+        el.tabIndex = -1;
+        const contentEl = document.createElement("div");
+        contentEl.setAttribute("data-slot", "tree-item-row");
+        el.append(contentEl);
+        entry = { el, contentEl, lastRow: null, rendered: false };
+        rowElements.set(row.id, entry);
+        elementToId.set(el, row.id);
+      }
+      applyRow(row, entry);
+      if (entry.el.parentElement !== inner) inner.append(entry.el);
+    }
+    for (const [id, entry] of rowElements) {
+      if (!wanted.has(id)) {
+        entry.el.remove();
+        elementToId.delete(entry.el);
+        rowElements.delete(id);
+      }
+    }
+  };
+
   function refresh(): void {
     if (destroyed || refreshing) return;
     refreshing = true;
     try {
+      if (controller.virtualize !== undefined) {
+        refreshVirtual();
+        return;
+      }
       const count = controller.getRowCount();
       const visible = new Set(controller.getVisibleIds());
 
@@ -319,10 +402,26 @@ export function createTree<T>(
       }
       for (const [id, group] of groups) {
         const entry = rowElements.get(id);
-        if (entry === undefined || !controller.isExpanded(id)) {
-          group.remove();
-          groups.delete(id);
+        if (entry === undefined) {
+          removeGroup(id);
+          continue;
         }
+        if (controller.isExpanded(id)) {
+          closingTokens.set(id, (closingTokens.get(id) ?? 0) + 1);
+          group.setAttribute("data-state", "open");
+          continue;
+        }
+        const animations =
+          typeof group.getAnimations === "function"
+            ? group.getAnimations()
+            : [];
+        if (controller.animate && animations.length > 0) {
+          if (group.getAttribute("data-state") !== "closing") {
+            beginClosing(id, group);
+          }
+          continue;
+        }
+        removeGroup(id);
       }
 
       if (count === 0) {
@@ -398,6 +497,18 @@ export function createTree<T>(
       refreshing = false;
     }
   }
+
+  const onVirtualScroll = (): void => {
+    if (controller.virtualize !== undefined) refresh();
+  };
+  root.addEventListener("scroll", onVirtualScroll, { passive: true });
+  const resizeObserver =
+    typeof ResizeObserver === "function"
+      ? new ResizeObserver(() => {
+          if (controller.virtualize !== undefined) refresh();
+        })
+      : null;
+  resizeObserver?.observe(root);
 
   const unsubscribe = controller.subscribe(refresh);
   const interactions = attachTreeInteractions(root, {
@@ -478,6 +589,11 @@ export function createTree<T>(
       if (destroyed) return;
       destroyed = true;
       unsubscribe();
+      root.removeEventListener("scroll", onVirtualScroll);
+      resizeObserver?.disconnect();
+      virtualSpacer?.remove();
+      virtualSpacer = null;
+      virtualInner = null;
       interactions.destroy();
       contextMenuCleanup();
       regionCleanup();
@@ -489,6 +605,7 @@ export function createTree<T>(
       elementToId.clear();
       for (const group of groups.values()) group.remove();
       groups.clear();
+      closingTokens.clear();
       emptyElement?.remove();
       emptyElement = null;
       root.removeAttribute("role");

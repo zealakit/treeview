@@ -143,12 +143,72 @@ export const TreeItems = defineComponent({
     const parent = useTreeContext();
     const renderRow = (row: TreeRow<unknown>): VNodeChild =>
       slots.default?.({ row }) ?? null;
-    const context: TreeContextValue = { ...parent, renderRow };
+    const context: TreeContextValue = {
+      ...parent,
+      renderRow,
+      virtual: parent.controller.virtualize !== undefined,
+    };
     provide(TreeContextKey, context);
+    const host = ref<HTMLElement | null>(null);
+    const scrollTop = ref(0);
+    const viewport = ref(600);
+    let detach: (() => void) | null = null;
+    onMounted(() => {
+      if (context.virtual !== true) return;
+      const scroller = host.value?.parentElement;
+      if (scroller === null || scroller === undefined) return;
+      const update = (): void => {
+        scrollTop.value = scroller.scrollTop;
+        viewport.value =
+          scroller.clientHeight > 0 ? scroller.clientHeight : 600;
+      };
+      update();
+      scroller.addEventListener("scroll", update, { passive: true });
+      const observer =
+        typeof ResizeObserver === "function"
+          ? new ResizeObserver(update)
+          : null;
+      observer?.observe(scroller);
+      detach = () => {
+        scroller.removeEventListener("scroll", update);
+        observer?.disconnect();
+      };
+    });
+    onBeforeUnmount(() => {
+      detach?.();
+      detach = null;
+    });
 
     return () => {
       void parent.version.value;
       const controller = parent.controller;
+      if (context.virtual === true) {
+        const range = controller.getVirtualRange(
+          scrollTop.value,
+          viewport.value,
+        );
+        const rows: TreeRow<unknown>[] = [];
+        for (let index = range.start; index < range.end; index += 1) {
+          const row = controller.getRowAt(index);
+          if (row !== null) rows.push(row);
+        }
+        return h(
+          "div",
+          {
+            ref: host,
+            "data-slot": "tree-virtual-spacer",
+            style: { height: `${range.totalSize}px` },
+          },
+          h(
+            "div",
+            {
+              "data-slot": "tree-virtual-inner",
+              style: { transform: `translateY(${range.offsetTop}px)` },
+            },
+            rows.map((row) => withRowKey(renderRow(row), row)),
+          ),
+        );
+      }
       const roots: TreeRow<unknown>[] = [];
       for (const id of controller.getVisibleIds()) {
         const row = controller.getRow(id);
@@ -169,7 +229,11 @@ export const TreeGroup = defineComponent({
   name: "TreeGroup",
   setup(_props, { slots }) {
     return () =>
-      h("div", { role: "group", "data-slot": "tree-group" }, slots.default?.());
+      h(
+        "div",
+        { role: "group", "data-slot": "tree-group", "data-state": "open" },
+        slots.default?.(),
+      );
   },
 });
 
@@ -215,7 +279,7 @@ export const TreeItem = defineComponent({
       const children: VNodeChild[] = [
         h("div", { "data-slot": "tree-item-row" }, ownChildren),
       ];
-      if (row.expanded && row.hasChildren) {
+      if (row.expanded && row.hasChildren && context.virtual !== true) {
         const node = context.controller.model.nodes.get(row.id);
         const childIds = node?.children ?? [];
         const childRows: TreeRow<unknown>[] = [];

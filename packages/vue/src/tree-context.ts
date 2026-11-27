@@ -9,6 +9,7 @@ export type TreeContextValue = {
   readonly renderRow: (row: TreeRow<unknown>) => VNodeChild;
   readonly registerRow: (id: TreeKey, element: HTMLElement | null) => void;
   readonly getRowElement: (id: TreeKey) => HTMLElement | null;
+  readonly virtual?: boolean | undefined;
 };
 
 export const TreeContextKey: InjectionKey<TreeContextValue> =

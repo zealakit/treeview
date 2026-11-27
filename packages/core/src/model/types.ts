@@ -12,6 +12,19 @@ export type SelectionMode = "none" | "single" | "multiple";
 /** Layout direction of the tree diagram. */
 export type TreeOrientation = "vertical" | "horizontal";
 
+/** Optional virtualized row projection. */
+export type TreeVirtualizeOptions = {
+  readonly estimateRowHeight: number;
+  readonly overscan?: number | undefined;
+};
+
+export type TreeVirtualRange = {
+  readonly start: number;
+  readonly end: number;
+  readonly offsetTop: number;
+  readonly totalSize: number;
+};
+
 export type DropPosition = "before" | "after" | "inside";
 
 /**

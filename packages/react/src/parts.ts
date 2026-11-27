@@ -9,6 +9,7 @@ import {
   useContext,
   useEffect,
   useRef,
+  useState,
   useSyncExternalStore,
 } from "react";
 import type { ReactElement, ReactNode } from "react";
@@ -130,7 +131,8 @@ export type TreeItemProps<T> = {
 };
 
 export function TreeItem<T>(props: TreeItemProps<T>): ReactElement {
-  const { controller, treeId, renderRow, registerRow } = useTreeContext<T>();
+  const { controller, treeId, renderRow, registerRow, virtual } =
+    useTreeContext<T>();
   const { row } = props;
   const ref = useCallback(
     (node: HTMLElement | null) => registerRow(row.id, node),
@@ -143,7 +145,7 @@ export function TreeItem<T>(props: TreeItemProps<T>): ReactElement {
   );
   const children: ReactNode[] = [rowContent];
   let group: ReactElement | null = null;
-  if (row.expanded && row.hasChildren) {
+  if (row.expanded && row.hasChildren && virtual !== true) {
     const node = controller.model.nodes.get(row.id);
     const childIds = node?.children ?? [];
     const rows = childIds.map((id) => controller.getRow(id));
@@ -186,7 +188,7 @@ export function TreeGroup(props: {
 }): ReactElement {
   return createElement(
     "div",
-    { role: "group", "data-slot": "tree-group" },
+    { role: "group", "data-slot": "tree-group", "data-state": "open" },
     props.children,
   );
 }
@@ -381,14 +383,71 @@ export function TreeItems<T>(props: {
     context.controller.getVersion,
     context.controller.getVersion,
   );
-  const value = { ...context, renderRow: props.children };
-  const roots = context.controller
-    .getVisibleIds()
-    .map((id) => context.controller.getRow(id))
-    .filter((row): row is TreeRow<T> => row !== null && row.level === 1);
+  const virtual = context.controller.virtualize;
+  const [scroll, setScroll] = useState({ top: 0, height: 600 });
+  const host = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (virtual === undefined) return undefined;
+    const scroller = host.current?.parentElement;
+    if (scroller === null || scroller === undefined) return undefined;
+    const update = (): void => {
+      setScroll({
+        top: scroller.scrollTop,
+        height: scroller.clientHeight > 0 ? scroller.clientHeight : 600,
+      });
+    };
+    update();
+    scroller.addEventListener("scroll", update, { passive: true });
+    const observer =
+      typeof ResizeObserver === "function" ? new ResizeObserver(update) : null;
+    observer?.observe(scroller);
+    return () => {
+      scroller.removeEventListener("scroll", update);
+      observer?.disconnect();
+    };
+  }, [virtual]);
+
+  const value = {
+    ...context,
+    renderRow: props.children,
+    virtual: virtual !== undefined,
+  };
+  if (virtual === undefined) {
+    const roots = context.controller
+      .getVisibleIds()
+      .map((id) => context.controller.getRow(id))
+      .filter((row): row is TreeRow<T> => row !== null && row.level === 1);
+    return createElement(
+      TreeContext.Provider,
+      { value: value as never },
+      roots.map((row) => props.children(row)),
+    );
+  }
+  const range = context.controller.getVirtualRange(scroll.top, scroll.height);
+  const rows: TreeRow<T>[] = [];
+  for (let index = range.start; index < range.end; index += 1) {
+    const row = context.controller.getRowAt(index);
+    if (row !== null) rows.push(row);
+  }
   return createElement(
     TreeContext.Provider,
     { value: value as never },
-    roots.map((row) => props.children(row)),
+    createElement(
+      "div",
+      {
+        ref: host,
+        "data-slot": "tree-virtual-spacer",
+        style: { height: `${range.totalSize}px` },
+      },
+      createElement(
+        "div",
+        {
+          "data-slot": "tree-virtual-inner",
+          style: { transform: `translateY(${range.offsetTop}px)` },
+        },
+        rows.map((row) => props.children(row)),
+      ),
+    ),
   );
 }

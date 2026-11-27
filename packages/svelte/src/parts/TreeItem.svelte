@@ -63,7 +63,7 @@
   style:--tree-level={row.level}
 >
   <div data-slot="tree-item-row">{@render children?.()}</div>
-  {#if row.expanded && row.hasChildren}
+  {#if row.expanded && row.hasChildren && tree.virtual !== true}
     <TreeGroup>
       {#each childRows as child (child.id)}
         {#if renderRow}{@render renderRow(child)}{/if}

@@ -28,11 +28,14 @@ import type {
   TreeModel,
   TreeOrientation,
   TreeRow,
+  TreeVirtualizeOptions,
 } from "./model/types.js";
 import { parseSnapshot, createSnapshot } from "./persist/snapshot.js";
 import type { RestorePlan, TreeSnapshot } from "./persist/snapshot.js";
 import { handleTreeKey } from "./keyboard/tree-keys.js";
 import type { KeyModifiers } from "./keyboard/tree-keys.js";
+import { createSizeIndex } from "./virtual/size-index.js";
+import type { SizeIndex } from "./virtual/size-index.js";
 import { createTreeStore } from "./store/tree-store.js";
 import type { TreeStore, TreeStoreSync } from "./store/tree-store.js";
 
@@ -106,6 +109,8 @@ export type TreeOptions<T> = {
   readonly filter?: TreeFilterFn<T> | undefined;
   readonly filterMode?: FilterMode | undefined;
   readonly autoExpandMatched?: boolean | undefined;
+  readonly animate?: boolean | undefined;
+  readonly virtualize?: TreeVirtualizeOptions | undefined;
   readonly region?: boolean | { readonly label?: string } | undefined;
   readonly onAction?: ((id: TreeKey) => void) | undefined;
 };
@@ -118,6 +123,17 @@ export type TreeController<T> = {
   readonly selectionMode: SelectionMode;
   readonly dir: "ltr" | "rtl" | "auto";
   readonly orientation: TreeOrientation;
+  readonly animate: boolean;
+  readonly virtualize: TreeVirtualizeOptions | undefined;
+  readonly getVirtualRange: (
+    scrollTop: number,
+    viewportHeight: number,
+  ) => {
+    readonly start: number;
+    readonly end: number;
+    readonly offsetTop: number;
+    readonly totalSize: number;
+  };
   readonly keyboardMove?: boolean;
   readonly keyboardReorder?: boolean;
   readonly getVersion: () => number;
@@ -508,6 +524,36 @@ export function createTreeController<T>(
 
   const dir = options.dir ?? "auto";
   const orientation: TreeOrientation = options.orientation ?? "vertical";
+  const animate = options.animate ?? false;
+  const virtualize = options.virtualize;
+  let sizeIndex: SizeIndex | null = null;
+  const getVirtualRange = (scrollTop: number, viewportHeight: number) => {
+    if (virtualize === undefined) {
+      return {
+        start: 0,
+        end: store.getVisibleIds().length,
+        offsetTop: 0,
+        totalSize: 0,
+      };
+    }
+    if (sizeIndex === null) {
+      sizeIndex = createSizeIndex(
+        store.getVisibleIds().length,
+        virtualize.estimateRowHeight,
+      );
+    } else {
+      sizeIndex.resize(store.getVisibleIds().length);
+    }
+    const range = sizeIndex.getVisibleRange(
+      scrollTop,
+      viewportHeight,
+      virtualize.overscan ?? 0,
+    );
+    return {
+      ...range,
+      totalSize: sizeIndex.getTotalSize(),
+    };
+  };
   const runAction = (id: TreeKey): void => {
     if (options.onAction !== undefined) {
       options.onAction(id);
@@ -531,6 +577,9 @@ export function createTreeController<T>(
     selectionMode,
     dir,
     orientation,
+    animate,
+    virtualize,
+    getVirtualRange,
     canHaveChildren: isContainer,
     canDrag,
     isDisabled: (id) => {

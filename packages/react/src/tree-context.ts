@@ -7,6 +7,8 @@ export type TreeContextValue<T> = {
   readonly renderRow: (row: TreeRow<T>) => React.ReactNode;
   readonly registerRow: (id: TreeKey, element: HTMLElement | null) => void;
   readonly getRowElement: (id: TreeKey) => HTMLElement | null;
+  /** When true the adapter renders a flat virtual window instead of groups. */
+  readonly virtual?: boolean | undefined;
 };
 
 export const TreeContext = createContext<TreeContextValue<unknown> | null>(

@@ -11,6 +11,7 @@ export type TreeContextValue<T> = {
   readonly renderRow: Snippet<[TreeRow<T>]> | null;
   readonly registerRow: (id: TreeKey, element: HTMLElement | null) => void;
   readonly getRowElement: (id: TreeKey) => HTMLElement | null;
+  readonly virtual?: boolean | undefined;
 };
 
 /** What `<TreeItem>` publishes to the cells inside one row. */

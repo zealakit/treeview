@@ -7,3 +7,4 @@ export * from "./context-menu.js";
 export * from "./region.js";
 export * from "./drag.js";
 export * from "./dir.js";
+export * from "./virtual-focus.js";
