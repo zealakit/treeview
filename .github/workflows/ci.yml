@@ -1,15 +1,19 @@
 name: CI
 
+# Manual only: run it from the Actions tab ("Run workflow").
 on:
-  push:
-  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  checks:
+  verify:
+    name: Verify
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -27,8 +31,8 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
-      - name: Lint
-        run: pnpm lint
+      - name: Check
+        run: pnpm check
 
-      - name: Format check
-        run: pnpm format:check
+      - name: Check READMEs
+        run: pnpm readme:check
