@@ -1,0 +1,36 @@
+{
+  "name": "@zealakit/treeview-core",
+  "description": "Internal framework-free kernel shared by every TreeView adapter: data model, flattening, selection, tri-state checks, lazy loading, move rules, persistence, keyboard mapping and ARIA. Private: vendored into each adapter's dist at build time, never published.",
+  "private": true,
+  "version": "1.0.0-beta.1",
+  "author": "nqhed - Huy Ed. Nguyen",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tests/tsconfig.json --noEmit",
+    "test": "node --import ./tests/setup.ts --test \"tests/**/*.test.ts\"",
+    "clean": "rm -rf dist"
+  },
+  "peerDependencies": {
+    "@zealakit/ui-engine": "1.0.0-beta.1"
+  },
+  "devDependencies": {
+    "@zealakit/ui-engine": "link:../../../ui-engine",
+    "happy-dom": "^21.0.4"
+  }
+}

@@ -1,0 +1,32 @@
+---
+description: TreeView monorepo conventions — package boundaries, engine usage, SSR safety and docs
+alwaysApply: true
+---
+
+# TreeView conventions
+
+- Keep React / Vue / Svelte / Vanilla packages **independent** (no shared runtime). The only
+  shared package is the private `packages/core`, vendored at build time.
+- Never code on `main`, `develop` or `staging`; work on `feat/treeview-mvp`.
+- Headless only: no colors, icons or layout opinions. Expose `data-slot` / `data-*` /
+  `--tree-level` hooks; the consumer owns visual styling.
+- Import engine APIs only from the verified list in `../_plans-treeview/00-ui-engine-ref.md`.
+  `/drag`, `createDragSession`, `createActiveDescendant` and `/clipboard` do not exist.
+- The engine peer is exact `"1.0.0-beta.1"` (X23) because core imports
+  `@zealakit/ui-engine/internal`. Never leak `RegionHandle` or `/internal` into a public type or
+  `.d.ts` (G6/NQ12).
+- Zero cross-component dependencies (X36): never name overlay, disclosure, omniselect, notice,
+  pattern-input, chrono, datagrid or quill in code, config, comments or tests.
+- Zero runtime `dependencies`; no `dependencies` field at all in core or adapters.
+- Vanilla is programmatic only (`createTree`). Vue has no `.vue` SFCs.
+- No HTML sinks (G5). No `window`/`document` at module init or during render (SSR).
+- TypeScript: `type` aliases, `import type`, explicit `.js` specifiers, kebab-case files
+  (`.svelte` parts excepted), zero `any`, zero `!`.
+- Use Oxlint for lint and Oxfmt for format. Suppressions need a reason:
+  `// oxlint-disable-next-line <rule> -- <reason>`.
+- Every rule ships a focused test named after its spec code. Do not add a second test framework
+  or DOM library, and never weaken a test to make it pass.
+- Load `.agents/skills/treeview/SKILL.md` before code, test, docs or release work, and
+  `.agents/skills/readme-system/SKILL.md` before touching any README.
+- Verify with `pnpm check` before reporting work as done. `examples/` are smoke projects only;
+  there is no `docs/` folder.

@@ -1,0 +1,72 @@
+{
+  "name": "@zealakit/treeview-vue",
+  "version": "1.0.0-beta.1",
+  "description": "Accessible, zero-dependency headless tree view primitives for Vue",
+  "keywords": [
+    "treeview",
+    "tree",
+    "headless",
+    "accessibility",
+    "a11y",
+    "ui",
+    "zealakit",
+    "vue",
+    "vue3",
+    "vue-component"
+  ],
+  "author": "nqhed - Huy Ed. Nguyen",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zealakit/treeview.git",
+    "directory": "packages/vue"
+  },
+  "homepage": "https://github.com/zealakit/treeview#readme",
+  "bugs": {
+    "url": "https://github.com/zealakit/treeview/issues"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "peerDependencies": {
+    "@zealakit/ui-engine": "1.0.0-beta.1",
+    "vue": "^3.5.0"
+  },
+  "devDependencies": {
+    "@vue/test-utils": "^2.6.0",
+    "@zealakit/treeview-core": "workspace:^",
+    "@zealakit/ui-engine": "link:../../../ui-engine",
+    "happy-dom": "^21.0.4",
+    "vue": "^3.5.45"
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && node ../../scripts/vendor-core.mjs packages/vue",
+    "dev": "tsc -p tsconfig.json --watch",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tests/tsconfig.json --noEmit",
+    "test": "pnpm build && node --import ./tests/setup.ts --test tests/*.test.ts",
+    "test:watch": "node --import ./tests/setup.ts --test --watch tests/*.test.ts",
+    "clean": "rm -rf dist",
+    "prepack": "pnpm run build"
+  },
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "publishConfig": {
+    "access": "public"
+  }
+}
