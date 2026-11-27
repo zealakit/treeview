@@ -11,6 +11,7 @@ export type {
   DropPosition,
   LoadState,
   SelectionMode,
+  TreeContextMenuEvent,
   TreeController,
   TreeKey,
   TreeMessages,

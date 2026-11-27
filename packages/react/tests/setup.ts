@@ -20,6 +20,7 @@ const values: Record<string, unknown> = {
   CustomEvent: window.CustomEvent,
   KeyboardEvent: window.KeyboardEvent,
   MouseEvent: window.MouseEvent,
+  CompositionEvent: window.CompositionEvent,
   PointerEvent: window.PointerEvent,
   FocusEvent: window.FocusEvent,
   MutationObserver: window.MutationObserver,

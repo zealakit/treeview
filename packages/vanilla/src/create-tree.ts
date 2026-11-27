@@ -1,12 +1,16 @@
-import { createId } from "@zealakit/ui-engine";
+import { announce as engineAnnounce, createId } from "@zealakit/ui-engine";
 import {
+  attachContextMenu,
+  attachRenameInput,
   attachTreeInteractions,
+  attachTreeRegion,
   createTreeController,
   escapeTreeKey,
   getRowAriaProps,
   getRowDomId,
 } from "@zealakit/treeview-core";
 import type {
+  TreeContextMenuEvent,
   TreeController,
   TreeKey,
   TreeOptions,
@@ -28,6 +32,7 @@ export type VanillaRowContext = {
 };
 
 export type VanillaTreeOptions<T> = TreeOptions<T> & {
+  readonly onContextMenu?: ((event: TreeContextMenuEvent) => void) | undefined;
   readonly renderRow: (
     row: TreeRow<T>,
     element: HTMLElement,
@@ -75,12 +80,18 @@ export function createTree<T>(
   root: HTMLElement,
   options: VanillaTreeOptions<T>,
 ): VanillaTreeHandle<T> {
-  const controller = createTreeController(options);
+  const controller = createTreeController({
+    ...options,
+    announce:
+      options.announce ??
+      ((message, announceOptions) => engineAnnounce(message, announceOptions)),
+  });
   const treeId = root.id.length > 0 ? root.id : createId("tree");
   const generatedId = root.id.length === 0;
   const rowElements = new Map<TreeKey, RowEntry<T>>();
   const elementToId = new Map<HTMLElement, TreeKey>();
   const groups = new Map<TreeKey, HTMLElement>();
+  const renameCleanups = new Map<TreeKey, () => void>();
   let emptyElement: HTMLElement | null = null;
   let destroyed = false;
   let refreshing = false;
@@ -182,6 +193,47 @@ export function createTree<T>(
       entry.rendered = true;
     }
     entry.lastRow = row;
+
+    const renaming = controller.getRenamingId() === row.id;
+    const existingInput = el.querySelector<HTMLInputElement>(
+      '[data-slot="tree-item-rename-input"]',
+    );
+    if (renaming && existingInput === null) {
+      const input = document.createElement("input");
+      input.type = "text";
+      input.setAttribute("data-slot", "tree-item-rename-input");
+      el.append(input);
+      const error = controller.getRenameError();
+      if (error !== null) {
+        const errorId = `${el.id}-error`;
+        input.setAttribute("aria-invalid", "true");
+        input.setAttribute("aria-describedby", errorId);
+        const message = document.createElement("span");
+        message.id = errorId;
+        message.setAttribute("data-slot", "tree-item-rename-error");
+        message.textContent = error;
+        el.append(message);
+      }
+      renameCleanups.set(
+        row.id,
+        attachRenameInput(input, {
+          controller,
+          onFinished: () => {
+            renameCleanups.get(row.id)?.();
+            renameCleanups.delete(row.id);
+            refresh();
+          },
+        }),
+      );
+    } else if (!renaming) {
+      const cleanup = renameCleanups.get(row.id);
+      if (cleanup !== undefined) {
+        cleanup();
+        renameCleanups.delete(row.id);
+      }
+      existingInput?.remove();
+      el.querySelector('[data-slot="tree-item-rename-error"]')?.remove();
+    }
   };
 
   const groupFor = (id: TreeKey): HTMLElement => {
@@ -193,7 +245,7 @@ export function createTree<T>(
     return group;
   };
 
-  const refresh = (): void => {
+  function refresh(): void {
     if (destroyed || refreshing) return;
     refreshing = true;
     try {
@@ -268,13 +320,28 @@ export function createTree<T>(
     } finally {
       refreshing = false;
     }
-  };
+  }
 
   const unsubscribe = controller.subscribe(refresh);
   const interactions = attachTreeInteractions(root, {
     controller,
     getRowElement: (id) => rowElements.get(id)?.el ?? null,
     resolveId: (row) => elementToId.get(row) ?? null,
+  });
+  const contextMenuCleanup =
+    options.onContextMenu === undefined
+      ? () => undefined
+      : attachContextMenu(root, {
+          controller,
+          getRowElement: (id) => rowElements.get(id)?.el ?? null,
+          resolveId: (row) => elementToId.get(row) ?? null,
+          onContextMenu: options.onContextMenu,
+        });
+  const regionCleanup = attachTreeRegion({
+    enabled: options.region !== undefined && options.region !== false,
+    label:
+      typeof options.region === "object" ? options.region.label : undefined,
+    element: root,
   });
   refresh();
   interactions.sync();
@@ -311,6 +378,10 @@ export function createTree<T>(
       destroyed = true;
       unsubscribe();
       interactions.destroy();
+      contextMenuCleanup();
+      regionCleanup();
+      for (const cleanup of renameCleanups.values()) cleanup();
+      renameCleanups.clear();
       for (const entry of rowElements.values()) entry.el.remove();
       rowElements.clear();
       elementToId.clear();

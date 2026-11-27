@@ -95,6 +95,7 @@ export type TreeOptions<T> = {
     | undefined;
   readonly warn?: ((message: string) => void) | undefined;
   readonly dir?: "ltr" | "rtl" | undefined;
+  readonly region?: boolean | { readonly label?: string } | undefined;
   readonly onAction?: ((id: TreeKey) => void) | undefined;
 };
 

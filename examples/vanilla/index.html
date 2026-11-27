@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Zealakit TreeView — vanilla example</title>
+  </head>
+  <body>
+    <main>
+      <h1>Zealakit TreeView</h1>
+      <p>Two views on one core: a folder tree and a permission tree.</p>
+      <section>
+        <h2>Folder tree</h2>
+        <div id="folders" aria-label="Folders"></div>
+        <p id="folder-status" aria-live="polite"></p>
+        <p id="menu-log"></p>
+      </section>
+      <section>
+        <h2>Permission tree</h2>
+        <div id="permissions" aria-label="Permissions"></div>
+        <pre id="permission-output"></pre>
+      </section>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
