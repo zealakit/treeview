@@ -24,6 +24,8 @@ export type TreeProps<T> = TreeOptions<T> & {
   readonly className?: string;
   readonly onController?: ((controller: TreeController<T>) => void) | undefined;
   readonly onContextMenu?: ((event: TreeContextMenuEvent) => void) | undefined;
+  readonly "aria-label"?: string | undefined;
+  readonly "aria-labelledby"?: string | undefined;
   readonly draggable?: boolean | TreeDragConfig | undefined;
   readonly renderRow: (row: TreeRow<T>) => ReactNode;
 };
@@ -136,6 +138,8 @@ export function Tree<T>(props: TreeProps<T>): ReactElement {
         id: treeId,
         "aria-multiselectable": treeAria["aria-multiselectable"],
         "aria-orientation": controller.orientation,
+        "aria-label": props["aria-label"],
+        "aria-labelledby": props["aria-labelledby"],
         "data-orientation": controller.orientation,
         dir: controller.dir === "auto" ? undefined : controller.dir,
         className: props.className,

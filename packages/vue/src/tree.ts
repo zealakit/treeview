@@ -139,6 +139,15 @@ const treeProps = {
     type: Function as PropType<(event: TreeContextMenuEvent) => void>,
     default: undefined,
   },
+  orientation: {
+    type: String as PropType<"vertical" | "horizontal">,
+    default: undefined,
+  },
+  animate: { type: Boolean, default: undefined },
+  virtualize: {
+    type: Object as PropType<{ estimateRowHeight: number; overscan?: number }>,
+    default: undefined,
+  },
   filterQuery: { type: String, default: undefined },
   defaultFilterQuery: { type: String, default: undefined },
   onFilterQueryChange: {

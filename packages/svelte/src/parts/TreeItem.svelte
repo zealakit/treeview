@@ -24,6 +24,33 @@
     return () => tree.registerRow(row.id, null);
   });
 
+  let tick = $state(0);
+  $effect(() => {
+    const unsubscribe = tree.controller.subscribe(() => {
+      tick += 1;
+    });
+    return unsubscribe;
+  });
+
+  $effect(() => {
+    void tick;
+    void tree.tree.rows;
+    void tree.tree.rowCount;
+    const node = element;
+    if (node === null) return;
+
+    if (tree.controller.isFilterMatch(row.id)) {
+      node.setAttribute("data-filter-match", "true");
+    } else {
+      node.removeAttribute("data-filter-match");
+    }
+    if (tree.controller.isFilterAncestor(row.id)) {
+      node.setAttribute("data-filter-ancestor", "true");
+    } else {
+      node.removeAttribute("data-filter-ancestor");
+    }
+  });
+
   const labelId = $derived(`${tree.treeId}-l-${escapeTreeKey(row.id)}`);
   const aria = $derived(
     getRowAriaProps(
@@ -58,8 +85,6 @@
   data-error={row.loadState === "error" ? "true" : undefined}
   data-cut={row.cut ? "true" : undefined}
   data-pending={row.pending ? "true" : undefined}
-  data-filter-match={tree.controller.isFilterMatch(row.id) ? "true" : undefined}
-  data-filter-ancestor={tree.controller.isFilterAncestor(row.id) ? "true" : undefined}
   style:--tree-level={row.level}
 >
   <div data-slot="tree-item-row">{@render children?.()}</div>

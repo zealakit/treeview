@@ -808,8 +808,13 @@ export function createTreeController<T>(
       const target = inside
         ? { parentId: id, index: node.children?.length ?? 0 }
         : { parentId: node.parentId, index: Math.max(0, at) + 1 };
-      const result = await controller.move([...cutIds], target, "keyboard");
-      if (result.ok) controller.clearCut();
+      const moving = [...cutIds];
+      controller.clearCut();
+      const result = await controller.move(moving, target, "keyboard");
+      if (!result.ok) {
+        cutIds = new Set(moving);
+        bump();
+      }
       return result;
     },
     clearCut() {
@@ -845,6 +850,13 @@ export function createTreeController<T>(
       try {
         const outcome = await options.onMove?.(event);
         if (outcome === false) throw new Error("rejected");
+        const parentTarget = event.moves[0]?.to.parentId ?? null;
+        if (parentTarget !== null) {
+          const parent = model.nodes.get(parentTarget);
+          if (parent?.children !== null && parent?.children !== undefined) {
+            store.expand(parentTarget);
+          }
+        }
         const first = event.moves[0];
         if (first !== undefined) {
           const parentNode =

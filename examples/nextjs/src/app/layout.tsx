@@ -1,8 +1,10 @@
 import type { ReactNode } from "react";
+import "./styles.css";
 
 export const metadata = {
-  title: "Zealakit TreeView — Next.js example",
-  description: "Server-rendered and interactive TreeView examples.",
+  title: "Zealakit TreeView — showcase",
+  description:
+    "Server-rendered and interactive TreeView examples for Next.js App Router.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

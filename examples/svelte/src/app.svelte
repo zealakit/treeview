@@ -4,224 +4,467 @@
     TreeEmpty,
     TreeItem,
     TreeItemCheckbox,
-    TreeItemIndent,
+    TreeItemDragHandle,
     TreeItemLabel,
-    TreeItemStatus,
+    TreeItemRenameError,
+    TreeItemRenameInput,
     TreeItemToggle,
     TreeItems,
   } from "@zealakit/treeview-svelte";
-  import type { TreeRow } from "@zealakit/treeview-svelte";
+  import type {
+    TreeController,
+    TreeKey,
+    TreeRow,
+  } from "@zealakit/treeview-svelte";
 
-  type Folder = {
+  type Node = {
     readonly id: string;
-    readonly label: string;
-    readonly children?: readonly Folder[];
-    readonly disabled?: boolean;
+    readonly name: string;
+    readonly children?: readonly Node[];
+    readonly lazy?: boolean;
   };
 
-  type Permission = {
-    readonly id: string;
-    readonly label: string;
-    readonly children?: readonly Permission[];
-    readonly disabled?: boolean;
+  type ContextMenuInfo = {
+    readonly id: TreeKey;
+    readonly clientX: number;
+    readonly clientY: number;
   };
 
-  type Category = {
-    readonly id: string;
-    readonly label: string;
-    readonly children?: readonly Category[];
-  };
-
-  const folders: readonly Folder[] = [
+  const docs: readonly Node[] = [
     {
-      id: "workspace",
-      label: "workspace",
+      id: "reports",
+      name: "Reports",
       children: [
-        {
-          id: "src",
-          label: "src",
-          children: [
-            { id: "src-app", label: "app.svelte" },
-            { id: "src-main", label: "main.ts" },
-            { id: "src-styles", label: "styles.css" },
-          ],
-        },
-        { id: "readme", label: "README.md" },
-        { id: "gitignore", label: ".gitignore", disabled: true },
+        { id: "bao-cao", name: "Báo cáo" },
+        { id: "huong-dan", name: "Hướng dẫn" },
+        { id: "archive", name: "Archive" },
       ],
     },
     {
       id: "guides",
-      label: "guides",
+      name: "Guides",
       children: [
-        { id: "getting-started", label: "getting-started.md" },
-        { id: "api", label: "api.md" },
+        { id: "intro", name: "Introduction" },
+        { id: "api", name: "API reference" },
       ],
     },
-    { id: "archive", label: "archive", children: [] },
+    { id: "changelog", name: "Changelog" },
   ];
 
-  const permissions: readonly Permission[] = [
+  const architecture: readonly Node[] = [
     {
-      id: "documents",
-      label: "Documents",
+      id: "platform",
+      name: "Zealakit Platform",
       children: [
-        { id: "read", label: "Read" },
-        { id: "write", label: "Write" },
-        { id: "delete", label: "Delete", disabled: true },
-      ],
-    },
-    {
-      id: "members",
-      label: "Members",
-      children: [
-        { id: "invite", label: "Invite" },
-        { id: "remove", label: "Remove" },
+        {
+          id: "engine",
+          name: "Core Engine",
+          children: [
+            { id: "focus", name: "Focus" },
+            { id: "layers", name: "Layers" },
+          ],
+        },
+        {
+          id: "components",
+          name: "Components",
+          children: [
+            { id: "treeview", name: "TreeView" },
+            { id: "other", name: "Other primitives" },
+          ],
+        },
+        { id: "tooling", name: "Tooling" },
       ],
     },
   ];
 
-  const categories: readonly Category[] = [
+  const initialFolders: readonly Node[] = [
     {
-      id: "design",
-      label: "Design",
+      id: "src",
+      name: "src",
       children: [
-        { id: "design-ui", label: "UI" },
-        { id: "design-brand", label: "Brand" },
+        { id: "components", name: "components" },
+        { id: "index", name: "index.ts" },
       ],
     },
     {
-      id: "engineering",
-      label: "Engineering",
-      children: [
-        { id: "eng-frontend", label: "Frontend" },
-        { id: "eng-backend", label: "Backend" },
-      ],
+      id: "cloud",
+      name: "Cloud Drives",
+      lazy: true,
     },
-    { id: "operations", label: "Operations" },
+    { id: "readme", name: "README.md" },
   ];
 
-  let folderSelection = $state<readonly string[]>(["getting-started"]);
-  let checked = $state<readonly string[]>(["read"]);
-  let categorySelection = $state<readonly string[]>(["design-ui"]);
+  const interactiveItems: readonly Node[] = [
+    {
+      id: "team",
+      name: "Team",
+      children: [
+        { id: "design", name: "Design" },
+        { id: "engineering", name: "Engineering" },
+      ],
+    },
+    { id: "shared", name: "Shared" },
+  ];
 
-  const checkedCount = $derived(checked.length);
-  const chosenCategory = $derived(
-    categorySelection.length === 0
-      ? "Nothing selected"
-      : categorySelection.join(", "),
+  let docsQuery = $state("");
+  let docsController: TreeController<Node> | null = null;
+
+  let folderItems = $state<readonly Node[]>(initialFolders);
+  let folderStatus = $state("Ready");
+  let menu = $state<{
+    readonly x: number;
+    readonly y: number;
+    readonly id: string;
+  } | null>(null);
+  let folderController: TreeController<Node> | null = null;
+  const loadAttempts = new Map<string, number>();
+
+  let dir = $state<"ltr" | "rtl">("ltr");
+  let animate = $state(true);
+  let checked = $state<readonly string[]>([]);
+  let interactiveStatus = $state(
+    "Drag a row, press Ctrl/Cmd+X / V, or use the checkboxes.",
   );
+
+  function updateName(
+    items: readonly Node[],
+    id: string,
+    name: string,
+  ): readonly Node[] {
+    return items.map((item) =>
+      item.id === id
+        ? { ...item, name }
+        : item.children === undefined
+          ? item
+          : { ...item, children: updateName(item.children, id, name) },
+    );
+  }
+
+  function removeNode(items: readonly Node[], id: string): readonly Node[] {
+    return items
+      .filter((item) => item.id !== id)
+      .map((item) =>
+        item.children === undefined
+          ? item
+          : { ...item, children: removeNode(item.children, id) },
+      );
+  }
+
+  function onFolderContextMenu(event: ContextMenuInfo): void {
+    menu = { x: event.clientX, y: event.clientY, id: String(event.id) };
+  }
+
+  function onFolderLoadError(): void {
+    folderStatus = "Cloud load failed — expand again to retry";
+  }
+
+  async function loadFolderChildren(id: TreeKey): Promise<readonly Node[]> {
+    await new Promise((resolve) => {
+      setTimeout(resolve, 300);
+    });
+    const count = loadAttempts.get(String(id)) ?? 0;
+    loadAttempts.set(String(id), count + 1);
+    if (count === 0) throw new Error("Network unavailable");
+    return [
+      { id: "drive-a", name: "Drive A" },
+      { id: "drive-b", name: "Drive B" },
+    ];
+  }
+
+  function renameFolder(id: TreeKey, name: string): boolean {
+    const node = folderController?.getItem(id);
+    if (node === undefined || node === null) return false;
+    folderItems = updateName(folderItems, String(id), name);
+    folderStatus = `Renamed to ${name}`;
+    return true;
+  }
+
+  function formatChecked(ids: readonly TreeKey[]): void {
+    checked = ids.map(String);
+  }
 </script>
 
-<main class="page">
-  <header>
-    <p class="eyebrow">@zealakit/treeview-svelte</p>
-    <h1>One core, three trees</h1>
-    <p class="lede">
-      Headless TreeView primitives rendered with Svelte 5 runes. Every tree below
-      shares the same framework-free controller; only the markup and the bound
-      state differ.
-    </p>
-  </header>
+<svelte:head>
+  <title>Zealakit TreeView — showcase</title>
+</svelte:head>
 
-  <section>
-    <h2>1. Folder tree</h2>
-    <p class="hint">
-      Expand and collapse with the pointer or the keyboard. Disabled rows cannot
-      be selected. Selection: <strong>{folderSelection.join(", ") || "none"}</strong>
-    </p>
-    <div class="surface">
+{#snippet chevron()}
+  <svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true">
+    <path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" />
+  </svg>
+{/snippet}
+
+{#snippet folderIcon(open: boolean, leaf: boolean)}
+  {#if leaf}
+    <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M4 1h5l4 4v10H4z" fill="none" stroke="currentColor" stroke-width="1.2" />
+      <path d="M9 1v4h4" fill="none" stroke="currentColor" stroke-width="1.2" />
+    </svg>
+  {:else}
+    <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+      <path
+        d={open ? "M1 4h6l1.5 2H15l-2 8H2z" : "M1 3h6l1.5 2H15v9H1z"}
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.2"
+      />
+    </svg>
+  {/if}
+{/snippet}
+
+{#snippet docsRow(row: TreeRow<Node>)}
+  <TreeItem {row}>
+    <TreeItemToggle />
+    <TreeItemLabel>{row.item.name}</TreeItemLabel>
+  </TreeItem>
+{/snippet}
+
+{#snippet folderRow(row: TreeRow<Node>)}
+  <TreeItem {row}>
+    <TreeItemToggle>{@render chevron()}</TreeItemToggle>
+    <span aria-hidden="true">
+      {@render folderIcon(row.expanded, !row.hasChildren)}
+    </span>
+    <TreeItemLabel>{row.item.name}</TreeItemLabel>
+    {#if row.renaming}
+      <TreeItemRenameInput />
+      <TreeItemRenameError />
+    {/if}
+  </TreeItem>
+{/snippet}
+
+{#snippet interactiveRow(row: TreeRow<Node>)}
+  <TreeItem {row}>
+    <TreeItemDragHandle />
+    <TreeItemToggle>{@render chevron()}</TreeItemToggle>
+    <TreeItemCheckbox />
+    <TreeItemLabel>{row.item.name}</TreeItemLabel>
+  </TreeItem>
+{/snippet}
+
+<main>
+  <h1>Zealakit TreeView</h1>
+  <p class="lead">
+    Four polished modes on one headless core: vertical, horizontal, folder
+    explorer and an interactive drag-and-drop tree.
+  </p>
+  <div class="grid">
+    <section class="card" id="demo-vertical">
+      <h2>Vertical tree</h2>
+      <p>Document outline with Vietnamese-aware filtering.</p>
+      <div class="toolbar">
+        <input
+          id="vertical-filter"
+          type="search"
+          placeholder="Filter (try “bao”)"
+          aria-label="Filter documents"
+          value={docsQuery}
+          oninput={(event) => {
+            docsQuery = event.currentTarget.value;
+            docsController?.setFilterQuery(docsQuery);
+          }}
+        />
+        <button type="button" onclick={() => docsController?.expandAll()}>
+          Expand all
+        </button>
+        <button type="button" onclick={() => docsController?.collapseAll()}>
+          Collapse all
+        </button>
+        {#if docsQuery.length > 0}
+          <button
+            type="button"
+            onclick={() => {
+              docsQuery = "";
+              docsController?.setFilterQuery("");
+            }}
+          >
+            Clear
+          </button>
+        {/if}
+      </div>
       <Tree
-        items={folders}
-        getId={(item: Folder) => item.id}
-        getTextValue={(item: Folder) => item.label}
-        getChildren={(item: Folder) => item.children ?? []}
-        isDisabled={(item: Folder) => item.disabled === true}
-        defaultExpanded={["workspace", "src", "guides"]}
+        aria-label="Documents"
+        items={docs}
+        getId={(item: Node) => item.id}
+        getTextValue={(item: Node) => item.name}
+        getChildren={(item: Node) => item.children ?? []}
+        defaultExpanded={["reports"]}
         selectionMode="single"
-        bind:selected={folderSelection}
-        aria-label="Project files"
+        onController={(value) => {
+          docsController = value;
+        }}
       >
         <TreeItems>
-          {#snippet children(row: TreeRow<Folder>)}
-            <TreeItem {row}>
-              <TreeItemIndent />
-              <TreeItemToggle />
-              <TreeItemLabel>{row.item.label}</TreeItemLabel>
-              <TreeItemStatus>
-                {row.loadState === "loading"
-                  ? "Loading…"
-                  : row.loadState === "error"
-                    ? "Error"
-                    : ""}
-              </TreeItemStatus>
-            </TreeItem>
+          {#snippet children(row: TreeRow<Node>)}
+            {@render docsRow(row)}
           {/snippet}
         </TreeItems>
-        <TreeEmpty>No files yet.</TreeEmpty>
+        <TreeEmpty>No matching documents</TreeEmpty>
       </Tree>
-    </div>
-  </section>
+    </section>
 
-  <section>
-    <h2>2. Permission tree</h2>
-    <p class="hint">
-      Tri-state checkboxes cascade to descendants. Disabled rows stay untouched.
-      Checked: <strong>{checkedCount}</strong>
-    </p>
-    <div class="surface">
+    <section class="card" id="demo-horizontal">
+      <h2>Horizontal tree</h2>
+      <p>Architecture branching diagram; Left/Right expand and dive.</p>
       <Tree
-        items={permissions}
-        getId={(item: Permission) => item.id}
-        getTextValue={(item: Permission) => item.label}
-        getChildren={(item: Permission) => item.children ?? []}
-        isDisabled={(item: Permission) => item.disabled === true}
-        defaultExpanded={["documents", "members"]}
-        checkable
-        bind:checked={checked}
-        aria-label="Permissions"
-      >
-        <TreeItems>
-          {#snippet children(row: TreeRow<Permission>)}
-            <TreeItem {row}>
-              <TreeItemIndent />
-              <TreeItemCheckbox />
-              <TreeItemLabel>{row.item.label}</TreeItemLabel>
-            </TreeItem>
-          {/snippet}
-        </TreeItems>
-      </Tree>
-    </div>
-    <pre>{JSON.stringify(checked, null, 2)}</pre>
-  </section>
-
-  <section>
-    <h2>3. Category picker</h2>
-    <p class="hint">
-      Single selection with the current choice mirrored into page state.
-      Selected: <strong>{chosenCategory}</strong>
-    </p>
-    <div class="surface">
-      <Tree
-        items={categories}
-        getId={(item: Category) => item.id}
-        getTextValue={(item: Category) => item.label}
-        getChildren={(item: Category) => item.children ?? []}
-        defaultExpanded={["design", "engineering"]}
+        aria-label="Architecture"
+        items={architecture}
+        getId={(item: Node) => item.id}
+        getTextValue={(item: Node) => item.name}
+        getChildren={(item: Node) => item.children ?? []}
+        orientation="horizontal"
+        defaultExpanded={["platform"]}
         selectionMode="single"
-        bind:selected={categorySelection}
-        aria-label="Categories"
       >
         <TreeItems>
-          {#snippet children(row: TreeRow<Category>)}
-            <TreeItem {row}>
-              <TreeItemIndent />
-              <TreeItemToggle />
-              <TreeItemLabel>{row.item.label}</TreeItemLabel>
-            </TreeItem>
+          {#snippet children(row: TreeRow<Node>)}
+            {@render docsRow(row)}
           {/snippet}
         </TreeItems>
       </Tree>
-    </div>
-  </section>
+    </section>
+
+    <section class="card" id="demo-folders">
+      <h2>Folder structure</h2>
+      <p>Lazy cloud drives with retry, F2 rename and a context menu.</p>
+      <div class="toolbar">
+        <button
+          type="button"
+          onclick={() => {
+            const focused = folderController?.getFocusedId();
+            if (focused === undefined || focused === null) return;
+            folderController?.startRename(focused);
+          }}
+        >
+          Rename (F2)
+        </button>
+        <span class="hint" aria-live="polite">{folderStatus}</span>
+      </div>
+      <div class="tree-folders">
+        <Tree
+          aria-label="Folders"
+          items={folderItems}
+          getId={(item: Node) => item.id}
+          getTextValue={(item: Node) => item.name}
+          getChildren={(item: Node) =>
+            item.lazy === true ? null : (item.children ?? [])}
+          defaultExpanded={["src"]}
+          selectionMode="single"
+          keyboardMove
+          validateName={(name: string) =>
+            name.trim().length === 0 ? "A name is required" : null}
+          onRename={renameFolder}
+          loadChildren={loadFolderChildren}
+          onLoadError={onFolderLoadError}
+          onContextMenu={onFolderContextMenu}
+          onController={(value) => {
+            folderController = value;
+          }}
+        >
+          <TreeItems>
+            {#snippet children(row: TreeRow<Node>)}
+              {@render folderRow(row)}
+            {/snippet}
+          </TreeItems>
+          <TreeEmpty>No folders</TreeEmpty>
+        </Tree>
+        {#if menu !== null}
+          {@const menuId = menu.id}
+          <div
+            class="menu"
+            role="menu"
+            style:left={`${menu.x}px`}
+            style:top={`${menu.y}px`}
+          >
+            <button
+              type="button"
+              role="menuitem"
+              onclick={() => {
+                folderController?.startRename(menuId);
+                menu = null;
+              }}
+            >
+              Rename
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              onclick={() => {
+                menu = null;
+              }}
+            >
+              New folder
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              onclick={() => {
+                folderItems = removeNode(folderItems, menuId);
+                menu = null;
+              }}
+            >
+              Delete
+            </button>
+          </div>
+        {/if}
+      </div>
+    </section>
+
+    <section class="card" class:tree-animated={animate} id="demo-interactive">
+      <h2>Interactive tree</h2>
+      <p>
+        Pointer drag &amp; drop, tri-state checks, keyboard move, RTL and
+        animated collapse.
+      </p>
+      <div class="toolbar">
+        <button
+          type="button"
+          id="interactive-dir"
+          onclick={() => {
+            dir = dir === "ltr" ? "rtl" : "ltr";
+          }}
+        >
+          Toggle RTL ({dir})
+        </button>
+        <button
+          type="button"
+          id="interactive-animate"
+          onclick={() => {
+            animate = !animate;
+          }}
+        >
+          Animation: {animate ? "on" : "off"}
+        </button>
+        <span class="hint" id="interactive-status">{interactiveStatus}</span>
+      </div>
+      {#key `${dir}-${animate}`}
+        <Tree
+          aria-label="Interactive tree"
+          {dir}
+          items={interactiveItems}
+          getId={(item: Node) => item.id}
+          getTextValue={(item: Node) => item.name}
+          getChildren={(item: Node) => item.children ?? []}
+          defaultExpanded={["team"]}
+          checkable
+          draggable
+          keyboardMove
+          {animate}
+          onCheckedChange={formatChecked}
+          onMove={(event) => {
+            interactiveStatus = `Moved ${event.ids.length} row(s) with ${event.source}`;
+            return true;
+          }}
+        >
+          <TreeItems>
+            {#snippet children(row: TreeRow<Node>)}
+              {@render interactiveRow(row)}
+            {/snippet}
+          </TreeItems>
+          <TreeEmpty>Nothing here</TreeEmpty>
+        </Tree>
+      {/key}
+      <p class="readout" id="interactive-readout">checked: {JSON.stringify(checked)}</p>
+    </section>
+  </div>
 </main>

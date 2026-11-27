@@ -1,14 +1,27 @@
-import { TreeDemo } from "./tree-demo";
+import { ServerOutline } from "./server-outline";
+import { Showcase } from "./showcase";
 
 export default function Page() {
   return (
     <main>
-      <h1>Zealakit TreeView in Next.js</h1>
-      <p>
-        The default-expanded tree below is server rendered; the second tree is
-        interactive after hydration.
+      <h1>Zealakit TreeView</h1>
+      <p className="lead">
+        Four polished modes on one headless core: vertical, horizontal, folder
+        explorer and an interactive drag-and-drop tree.
       </p>
-      <TreeDemo />
+      <section
+        className="card"
+        id="demo-server"
+        style={{ marginBlockEnd: "1rem" }}
+      >
+        <h2>Server-rendered outline</h2>
+        <p>
+          This default-expanded tree is rendered during SSR before any client
+          JavaScript runs.
+        </p>
+        <ServerOutline />
+      </section>
+      <Showcase />
     </main>
   );
 }

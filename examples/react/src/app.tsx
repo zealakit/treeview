@@ -176,6 +176,7 @@ function VerticalDemo() {
     >
       <div className="toolbar">
         <input
+          id="vertical-filter"
           type="search"
           placeholder="Filter (try “bao”)"
           aria-label="Filter documents"
@@ -417,14 +418,21 @@ function InteractiveDemo() {
       <div className="toolbar">
         <button
           type="button"
+          id="interactive-dir"
           onClick={() => setDir(dir === "ltr" ? "rtl" : "ltr")}
         >
           Toggle RTL ({dir})
         </button>
-        <button type="button" onClick={() => setAnimate((value) => !value)}>
+        <button
+          type="button"
+          id="interactive-animate"
+          onClick={() => setAnimate((value) => !value)}
+        >
           Animation: {animate ? "on" : "off"}
         </button>
-        <span className="hint">{status}</span>
+        <span className="hint" id="interactive-status">
+          {status}
+        </span>
       </div>
       <Tree<Node>
         key={`${dir}-${String(animate)}`}
@@ -452,7 +460,9 @@ function InteractiveDemo() {
         <TreeItems>{row}</TreeItems>
         <TreeEmpty>Nothing here</TreeEmpty>
       </Tree>
-      <p className="readout">checked: {JSON.stringify(checked)}</p>
+      <p className="readout" id="interactive-readout">
+        checked: {JSON.stringify(checked)}
+      </p>
     </Card>
   );
 }
