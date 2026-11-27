@@ -26,6 +26,8 @@ import type {
 } from "./model/types.js";
 import { parseSnapshot, createSnapshot } from "./persist/snapshot.js";
 import type { RestorePlan, TreeSnapshot } from "./persist/snapshot.js";
+import { handleTreeKey } from "./keyboard/tree-keys.js";
+import type { KeyModifiers } from "./keyboard/tree-keys.js";
 import { createTreeStore } from "./store/tree-store.js";
 import type { TreeStore, TreeStoreSync } from "./store/tree-store.js";
 
@@ -91,12 +93,19 @@ export type TreeOptions<T> = {
       ) => void)
     | undefined;
   readonly warn?: ((message: string) => void) | undefined;
+  readonly dir?: "ltr" | "rtl" | undefined;
+  readonly onAction?: ((id: TreeKey) => void) | undefined;
 };
 
 export type TreeController<T> = {
   readonly model: TreeModel<T>;
   readonly store: TreeStore<T>;
   readonly check: CheckStateStore<T>;
+  readonly checkable: boolean;
+  readonly selectionMode: SelectionMode;
+  readonly dir: "ltr" | "rtl";
+  readonly keyboardMove?: boolean;
+  readonly keyboardReorder?: boolean;
   readonly getVersion: () => number;
   readonly subscribe: (listener: () => void) => () => void;
   readonly getRowCount: () => number;
@@ -104,6 +113,7 @@ export type TreeController<T> = {
   readonly getRow: (id: TreeKey) => TreeRow<T> | null;
   readonly getIndexOf: (id: TreeKey) => number;
   readonly getItem: (id: TreeKey) => T | null;
+  readonly getText: (id: TreeKey) => string;
   readonly getDepth: (id: TreeKey) => number;
   readonly getParentId: (id: TreeKey) => TreeKey | null;
   readonly getLoadState: (id: TreeKey) => LoadState | null;
@@ -131,6 +141,10 @@ export type TreeController<T> = {
   readonly setFocused: (id: TreeKey | null) => void;
   readonly getFocusedId: () => TreeKey | null;
   readonly getVisibleIds: () => readonly TreeKey[];
+  readonly getSiblingIds: (id: TreeKey) => readonly TreeKey[];
+  readonly runAction: (id: TreeKey) => void;
+  readonly handleKey: (key: string, modifiers?: KeyModifiers) => boolean;
+  readonly handleKeyEvent: (event: KeyboardEvent) => boolean;
   readonly startRename: (id: TreeKey) => boolean;
   readonly commitRename: (value: string) => Promise<boolean>;
   readonly cancelRename: () => void;
@@ -411,10 +425,36 @@ export function createTreeController<T>(
     }
   };
 
+  const dir = options.dir ?? "ltr";
+  const runAction = (id: TreeKey): void => {
+    if (options.onAction !== undefined) {
+      options.onAction(id);
+      return;
+    }
+    const node = model.nodes.get(id);
+    if (node === undefined) return;
+    if (selectionMode !== "none") {
+      store.select(id);
+      return;
+    }
+    if (node.children === null || node.children.length > 0)
+      store.toggleExpand(id);
+  };
+
   const controller: TreeController<T> = {
     model,
     store,
     check,
+    checkable,
+    selectionMode,
+    dir,
+    ...(options.keyboardMove === undefined
+      ? {}
+      : { keyboardMove: options.keyboardMove }),
+    ...(options.keyboardReorder === undefined
+      ? {}
+      : { keyboardReorder: options.keyboardReorder }),
+    runAction,
     getVersion: store.getVersion,
     subscribe: store.subscribe,
     getRowCount: () => flat.visible.length,
@@ -427,6 +467,7 @@ export function createTreeController<T>(
         : flat.visible.indexOf(id);
     },
     getItem: (id) => model.nodes.get(id)?.item ?? null,
+    getText: (id) => labelOf(id),
     getDepth: (id) => model.nodes.get(id)?.depth ?? -1,
     getParentId: (id) => model.nodes.get(id)?.parentId ?? null,
     getLoadState: (id) => model.nodes.get(id)?.loadState ?? null,
@@ -481,6 +522,26 @@ export function createTreeController<T>(
     setFocused: store.setFocused,
     getFocusedId: store.getFocusedId,
     getVisibleIds: store.getVisibleIds,
+    getSiblingIds(id) {
+      const node = model.nodes.get(id);
+      if (node === undefined) return [];
+      return node.parentId === null
+        ? [...model.roots]
+        : [...(model.nodes.get(node.parentId)?.children ?? [])];
+    },
+    handleKey(key, modifiers) {
+      return handleTreeKey(controller, key, modifiers);
+    },
+    handleKeyEvent(event) {
+      return handleTreeKey(controller, event.key, {
+        ctrl: event.ctrlKey,
+        meta: event.metaKey,
+        alt: event.altKey,
+        shift: event.shiftKey,
+        isComposing: event.isComposing,
+        keyCode: event.keyCode,
+      });
+    },
     startRename(id) {
       const node = model.nodes.get(id);
       if (node === undefined || options.onRename === undefined) return false;

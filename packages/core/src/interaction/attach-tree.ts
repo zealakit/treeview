@@ -1,0 +1,157 @@
+import { getModality, subscribeModality } from "@zealakit/ui-engine";
+import { isImeComposing } from "@zealakit/ui-engine/keyboard";
+import type { TreeKey } from "../model/types.js";
+import type { TreeController } from "../create-tree-controller.js";
+import { attachPointer } from "./pointer.js";
+import { createTreeRoving } from "./roving.js";
+import { createTreeTypeahead } from "./typeahead.js";
+
+export type AttachTreeOptions<T> = {
+  readonly controller: TreeController<T>;
+  readonly getRowElement: (id: TreeKey) => HTMLElement | null;
+  readonly resolveId: (row: HTMLElement) => TreeKey | null;
+  readonly onFocusRow?:
+    | ((id: TreeKey, element: HTMLElement) => void)
+    | undefined;
+  readonly onAnnounce?: ((message: string) => void) | undefined;
+};
+
+export type TreeInteractionHandle = {
+  readonly sync: () => void;
+  readonly destroy: () => void;
+};
+
+/**
+ * Wire the keyboard mapper, engine roving focus, engine typeahead, pointer
+ * selection and modality-driven focus rings to one tree element. All listeners
+ * stay on the tree element and are removed by `destroy` (`NP1`).
+ */
+export function attachTreeInteractions<T>(
+  treeElement: HTMLElement,
+  options: AttachTreeOptions<T>,
+): TreeInteractionHandle {
+  const { controller } = options;
+
+  const focusRow = (id: TreeKey): void => {
+    const element = options.getRowElement(id);
+    if (element === null) return;
+    element.focus();
+    options.onFocusRow?.(id, element);
+  };
+
+  const applyFocusVisible = (): void => {
+    const visible = getModality() === "keyboard";
+    for (const row of treeElement.querySelectorAll<HTMLElement>(
+      '[role="treeitem"]',
+    )) {
+      if (
+        visible &&
+        row === options.getRowElement(controller.getFocusedId() ?? "")
+      ) {
+        row.setAttribute("data-focus-visible", "true");
+      } else {
+        row.removeAttribute("data-focus-visible");
+      }
+    }
+  };
+
+  const typeahead = createTreeTypeahead({
+    getRowCount: () => controller.getRowCount(),
+    getRowAt: (index) => controller.getRowAt(index),
+    getTextAt: (index) => {
+      const row = controller.getRowAt(index);
+      return row === null ? "" : controller.getText(row.id);
+    },
+    getFocusedIndex: () => {
+      const focused = controller.getFocusedId();
+      return focused === null ? -1 : controller.getIndexOf(focused);
+    },
+    isRenaming: () => controller.getRenamingId() !== null,
+    onMatch: (index) => {
+      const row = controller.getRowAt(index);
+      if (row === null) return;
+      controller.setFocused(row.id);
+      focusRow(row.id);
+    },
+  });
+
+  const onKeyDown = (event: KeyboardEvent): void => {
+    if (isImeComposing(event)) return;
+    const target = event.target;
+    if (
+      target instanceof Element &&
+      target.closest('[data-slot="tree-item-rename-input"]') !== null
+    ) {
+      return;
+    }
+    if (event.key === "Tab") return;
+    const handled = controller.handleKeyEvent(event);
+    if (handled) {
+      event.preventDefault();
+      const focused = controller.getFocusedId();
+      if (focused !== null) focusRow(focused);
+      applyFocusVisible();
+      return;
+    }
+    if (
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey &&
+      typeahead.handleKeyDown(event)
+    ) {
+      event.preventDefault();
+    }
+  };
+
+  treeElement.addEventListener("keydown", onKeyDown);
+  const pointerCleanup = attachPointer(treeElement, {
+    controller,
+    resolveId: options.resolveId,
+    onFocusRow: options.onFocusRow,
+  });
+
+  const roving = createTreeRoving(treeElement, {
+    getRowCount: () => controller.getRowCount(),
+    getRowElement: (index) => {
+      const row = controller.getRowAt(index);
+      return row === null ? null : options.getRowElement(row.id);
+    },
+    getFocusedIndex: () => {
+      const focused = controller.getFocusedId();
+      return focused === null ? -1 : controller.getIndexOf(focused);
+    },
+    onActivate: () => undefined,
+  });
+
+  const modalityCleanup = subscribeModality(() => applyFocusVisible());
+
+  const sync = (): void => {
+    roving.sync();
+    const rows = treeElement.querySelectorAll('[role="treeitem"]');
+    treeElement.tabIndex = rows.length === 0 ? 0 : -1;
+    const focused = controller.getFocusedId();
+    if (focused !== null) {
+      const element = options.getRowElement(focused);
+      if (element !== null) {
+        element.tabIndex = 0;
+        roving.setActiveIndex(controller.getIndexOf(focused));
+      }
+    } else if (rows.length > 0) {
+      const first = rows[0];
+      if (first instanceof HTMLElement) first.tabIndex = 0;
+    }
+    applyFocusVisible();
+  };
+
+  return {
+    sync,
+    destroy() {
+      treeElement.removeEventListener("keydown", onKeyDown);
+      pointerCleanup();
+      modalityCleanup();
+      typeahead.destroy();
+      roving.destroy();
+      treeElement.tabIndex = -1;
+    },
+  };
+}

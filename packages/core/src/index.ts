@@ -6,3 +6,5 @@ export * from "./check/index.js";
 export * from "./dnd/index.js";
 export * from "./persist/index.js";
 export * from "./create-tree-controller.js";
+export * from "./keyboard/tree-keys.js";
+export * from "./interaction/index.js";
