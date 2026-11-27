@@ -15,7 +15,7 @@ const units = [
     name: JSON.parse(
       readFileSync(join(root, "packages", pkg, "package.json"), "utf8"),
     ).name,
-    files: ["README.md"],
+    files: rootFiles,
   })),
 ];
 

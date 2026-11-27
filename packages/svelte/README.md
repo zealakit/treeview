@@ -1,5 +1,7 @@
 # @zealakit/treeview-svelte
 
+[English](https://github.com/zealakit/treeview/blob/main/packages/svelte/README.md) | [Tiếng Việt](https://github.com/zealakit/treeview/blob/main/packages/svelte/README_VI.md) | [中文](https://github.com/zealakit/treeview/blob/main/packages/svelte/README_CN.md)
+
 Headless tree view parts for Svelte 5. `createTree` wraps the framework-free controller in
 runes; the parts render ARIA and `data-*` state and leave styling to you.
 

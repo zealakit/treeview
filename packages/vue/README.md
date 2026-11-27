@@ -1,5 +1,7 @@
 # @zealakit/treeview-vue
 
+[English](https://github.com/zealakit/treeview/blob/main/packages/vue/README.md) | [Tiếng Việt](https://github.com/zealakit/treeview/blob/main/packages/vue/README_VI.md) | [中文](https://github.com/zealakit/treeview/blob/main/packages/vue/README_CN.md)
+
 Headless tree view parts for Vue 3.5+. `useTree` owns the framework-free controller; the parts
 render ARIA and `data-*` state and leave styling to you.
 
