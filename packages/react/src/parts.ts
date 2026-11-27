@@ -20,6 +20,7 @@ import {
   getRowDomId,
 } from "@zealakit/treeview-core";
 import type { TreeRow } from "@zealakit/treeview-core";
+import { waitForExit } from "@zealakit/ui-engine/presence";
 import { TreeContext, useTreeContext } from "./tree-context.js";
 
 type AnyProps = Record<string, unknown>;
@@ -144,14 +145,43 @@ export function TreeItem<T>(props: TreeItemProps<T>): ReactElement {
     props.children,
   );
   const children: ReactNode[] = [rowContent];
+  const [renderGroup, setRenderGroup] = useState(row.expanded);
+  const groupRef = useRef<HTMLElement | null>(null);
+  const tokenRef = useRef(0);
+  useEffect(() => {
+    const token = ++tokenRef.current;
+    if (row.expanded) {
+      // oxlint-disable-next-line react/set-state-in-effect -- keep group mounted through exit.
+      setRenderGroup(true);
+      return;
+    }
+    if (!controller.animate || !row.hasChildren || virtual === true) {
+      setRenderGroup(false);
+      return;
+    }
+    const element = groupRef.current;
+    if (element === null) {
+      setRenderGroup(false);
+      return;
+    }
+    void waitForExit(element).then(() => {
+      if (tokenRef.current === token) setRenderGroup(false);
+    });
+  }, [row.expanded, row.hasChildren, controller, virtual]);
   let group: ReactElement | null = null;
-  if (row.expanded && row.hasChildren && virtual !== true) {
+  if ((row.expanded || renderGroup) && row.hasChildren && virtual !== true) {
     const node = controller.model.nodes.get(row.id);
     const childIds = node?.children ?? [];
     const rows = childIds.map((id) => controller.getRow(id));
     group = createElement(
       TreeGroup,
-      { key: "group" },
+      {
+        key: "group",
+        state: row.expanded ? "open" : "closing",
+        elementRef: (element: HTMLElement | null) => {
+          groupRef.current = element;
+        },
+      },
       rows.map((child) => (child === null ? null : renderRow(child))),
     );
     children.push(group);
@@ -185,10 +215,17 @@ export function TreeItem<T>(props: TreeItemProps<T>): ReactElement {
 
 export function TreeGroup(props: {
   readonly children?: ReactNode;
+  readonly state?: "open" | "closing" | undefined;
+  readonly elementRef?: ((element: HTMLElement | null) => void) | undefined;
 }): ReactElement {
   return createElement(
     "div",
-    { role: "group", "data-slot": "tree-group", "data-state": "open" },
+    {
+      role: "group",
+      "data-slot": "tree-group",
+      "data-state": props.state ?? "open",
+      ref: props.elementRef,
+    },
     props.children,
   );
 }

@@ -10,6 +10,7 @@ import {
   provide,
   ref,
   Text,
+  watch,
 } from "vue";
 import type {
   ComponentPublicInstance,
@@ -18,6 +19,7 @@ import type {
   VNodeArrayChildren,
   VNodeChild,
 } from "vue";
+import { waitForExit } from "@zealakit/ui-engine/presence";
 import {
   attachRenameInput,
   escapeTreeKey,
@@ -264,6 +266,36 @@ export const TreeItem = defineComponent({
       context.registerRow(props.row.id, null);
     });
 
+    const renderGroup = ref(props.row.expanded);
+    const groupElement = ref<Element | null>(null);
+    let groupToken = 0;
+    watch(
+      () => props.row.expanded,
+      (expanded) => {
+        const token = ++groupToken;
+        if (expanded) {
+          renderGroup.value = true;
+          return;
+        }
+        if (
+          !context.controller.animate ||
+          !props.row.hasChildren ||
+          context.virtual === true
+        ) {
+          renderGroup.value = false;
+          return;
+        }
+        const element = groupElement.value;
+        if (element === null) {
+          renderGroup.value = false;
+          return;
+        }
+        void waitForExit(element).then(() => {
+          if (groupToken === token) renderGroup.value = false;
+        });
+      },
+    );
+
     return () => {
       void context.version.value;
       const row = props.row;
@@ -279,7 +311,11 @@ export const TreeItem = defineComponent({
       const children: VNodeChild[] = [
         h("div", { "data-slot": "tree-item-row" }, ownChildren),
       ];
-      if (row.expanded && row.hasChildren && context.virtual !== true) {
+      if (
+        (row.expanded || renderGroup.value) &&
+        row.hasChildren &&
+        context.virtual !== true
+      ) {
         const node = context.controller.model.nodes.get(row.id);
         const childIds = node?.children ?? [];
         const childRows: TreeRow<unknown>[] = [];
@@ -289,14 +325,20 @@ export const TreeItem = defineComponent({
         }
         children.push(
           h(
-            TreeGroup,
-            { key: "group" },
+            "div",
             {
-              default: () =>
-                childRows.map((child) =>
-                  withRowKey(context.renderRow(child), child),
-                ),
+              key: "group",
+              role: "group",
+              "data-slot": "tree-group",
+              "data-state": row.expanded ? "open" : "closing",
+              ref: (element: Element | ComponentPublicInstance | null) => {
+                groupElement.value =
+                  element instanceof Element ? element : null;
+              },
             },
+            childRows.map((child) =>
+              withRowKey(context.renderRow(child), child),
+            ),
           ),
         );
       }
