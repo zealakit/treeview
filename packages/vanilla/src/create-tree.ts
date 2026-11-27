@@ -1,0 +1,330 @@
+import { createId } from "@zealakit/ui-engine";
+import {
+  attachTreeInteractions,
+  createTreeController,
+  escapeTreeKey,
+  getRowAriaProps,
+  getRowDomId,
+} from "@zealakit/treeview-core";
+import type {
+  TreeController,
+  TreeKey,
+  TreeOptions,
+  TreeRow,
+} from "@zealakit/treeview-core";
+
+export type VanillaPartName =
+  | "indent"
+  | "toggle"
+  | "checkbox"
+  | "label"
+  | "status"
+  | "action"
+  | "rename-input"
+  | "rename-error";
+
+export type VanillaRowContext = {
+  readonly part: (name: VanillaPartName, element: HTMLElement) => void;
+};
+
+export type VanillaTreeOptions<T> = TreeOptions<T> & {
+  readonly renderRow: (
+    row: TreeRow<T>,
+    element: HTMLElement,
+    ctx: VanillaRowContext,
+  ) => void;
+  readonly renderEmpty?: ((element: HTMLElement) => void) | undefined;
+};
+
+export type VanillaTreeHandle<T> = {
+  readonly controller: TreeController<T>;
+  readonly refresh: () => void;
+  readonly scrollToNode: (
+    id: TreeKey,
+    options?: {
+      readonly align?: "auto" | "start" | "center" | "end";
+      readonly focus?: boolean;
+    },
+  ) => Promise<void>;
+  readonly destroy: () => void;
+};
+
+const SLOTS: Record<VanillaPartName, string> = {
+  indent: "tree-item-indent",
+  toggle: "tree-item-toggle",
+  checkbox: "tree-item-checkbox",
+  label: "tree-item-label",
+  status: "tree-item-status",
+  action: "tree-item-action",
+  "rename-input": "tree-item-rename-input",
+  "rename-error": "tree-item-rename-error",
+};
+
+type RowEntry<T> = {
+  readonly el: HTMLElement;
+  lastRow: TreeRow<T> | null;
+  rendered: boolean;
+};
+
+/**
+ * Programmatic vanilla adapter (`Q-SPEC-6`): `createTree(root, options)` builds
+ * keyed rows, nested `role="group"` containers and wires the engine interaction
+ * layer. No declarative DOM scanner and no HTML sinks.
+ */
+export function createTree<T>(
+  root: HTMLElement,
+  options: VanillaTreeOptions<T>,
+): VanillaTreeHandle<T> {
+  const controller = createTreeController(options);
+  const treeId = root.id.length > 0 ? root.id : createId("tree");
+  const generatedId = root.id.length === 0;
+  const rowElements = new Map<TreeKey, RowEntry<T>>();
+  const elementToId = new Map<HTMLElement, TreeKey>();
+  const groups = new Map<TreeKey, HTMLElement>();
+  let emptyElement: HTMLElement | null = null;
+  let destroyed = false;
+  let refreshing = false;
+
+  root.setAttribute("role", "tree");
+  root.id = treeId;
+  if (
+    !root.hasAttribute("aria-label") &&
+    !root.hasAttribute("aria-labelledby")
+  ) {
+    console.warn(
+      "TreeView: give the tree an aria-label or aria-labelledby so it has an accessible name.",
+    );
+  }
+
+  const labelIdFor = (id: TreeKey): string =>
+    `${treeId}-l-${escapeTreeKey(id)}`;
+
+  const renderRow = (row: TreeRow<T>, el: HTMLElement): void => {
+    const labelId = labelIdFor(row.id);
+    el.replaceChildren();
+    const ctx: VanillaRowContext = {
+      part(name, element) {
+        element.setAttribute("data-slot", SLOTS[name]);
+        if (name === "toggle" || name === "checkbox") {
+          element.setAttribute("aria-hidden", "true");
+          element.tabIndex = -1;
+        }
+        if (name === "action") {
+          element.tabIndex = -1;
+          element.addEventListener("click", (event) => {
+            event.stopPropagation();
+          });
+        }
+        if (name === "label") element.id = labelId;
+      },
+    };
+    options.renderRow(row, el, ctx);
+  };
+
+  const applyRow = (row: TreeRow<T>, entry: RowEntry<T>): void => {
+    const el = entry.el;
+    el.id = getRowDomId(treeId, row.id);
+    el.setAttribute("data-slot", "tree-item");
+    el.style.setProperty("--tree-level", String(row.level));
+    el.setAttribute("data-level", String(row.level));
+    el.setAttribute("data-selected", row.selected ? "true" : "false");
+    el.setAttribute("data-focused", row.focused ? "true" : "false");
+    el.setAttribute("data-leaf", row.hasChildren ? "false" : "true");
+    if (row.hasChildren) {
+      el.setAttribute("data-state", row.expanded ? "open" : "closed");
+    } else {
+      el.removeAttribute("data-state");
+    }
+    if (controller.checkable) {
+      el.setAttribute("data-checked", row.checked);
+    }
+    if (row.disabled) el.setAttribute("data-disabled", "true");
+    else el.removeAttribute("data-disabled");
+    if (row.loadState === "loading") el.setAttribute("data-loading", "true");
+    else el.removeAttribute("data-loading");
+    if (row.loadState === "error") el.setAttribute("data-error", "true");
+    else el.removeAttribute("data-error");
+    if (row.cut) el.setAttribute("data-cut", "true");
+    else el.removeAttribute("data-cut");
+    if (row.pending) el.setAttribute("data-pending", "true");
+    else el.removeAttribute("data-pending");
+
+    const aria = getRowAriaProps(
+      row,
+      {
+        selectionMode: controller.selectionMode,
+        checkable: controller.checkable,
+      },
+      treeId,
+      el.querySelector<HTMLElement>('[data-slot="tree-item-label"]')?.id,
+    );
+    for (const [name, value] of Object.entries(aria)) {
+      if (value === undefined) continue;
+      el.setAttribute(name, String(value));
+    }
+    for (const name of [
+      "aria-expanded",
+      "aria-selected",
+      "aria-checked",
+      "aria-disabled",
+      "aria-busy",
+      "aria-labelledby",
+    ]) {
+      if (!(name in aria)) el.removeAttribute(name);
+    }
+
+    if (
+      !entry.rendered ||
+      entry.lastRow === null ||
+      entry.lastRow.item !== row.item
+    ) {
+      renderRow(row, el);
+      entry.rendered = true;
+    }
+    entry.lastRow = row;
+  };
+
+  const groupFor = (id: TreeKey): HTMLElement => {
+    const existing = groups.get(id);
+    if (existing !== undefined) return existing;
+    const group = document.createElement("div");
+    group.setAttribute("role", "group");
+    groups.set(id, group);
+    return group;
+  };
+
+  const refresh = (): void => {
+    if (destroyed || refreshing) return;
+    refreshing = true;
+    try {
+      const count = controller.getRowCount();
+      const visible = new Set(controller.getVisibleIds());
+
+      for (const [id, entry] of rowElements) {
+        if (!visible.has(id)) {
+          entry.el.remove();
+          elementToId.delete(entry.el);
+          rowElements.delete(id);
+        }
+      }
+      for (const [id, group] of groups) {
+        const entry = rowElements.get(id);
+        if (entry === undefined || !controller.isExpanded(id)) {
+          group.remove();
+          groups.delete(id);
+        }
+      }
+
+      if (count === 0) {
+        if (emptyElement === null) {
+          emptyElement = document.createElement("div");
+          emptyElement.setAttribute("data-slot", "tree-empty");
+          options.renderEmpty?.(emptyElement);
+          root.append(emptyElement);
+        }
+        return;
+      }
+      if (emptyElement !== null) {
+        emptyElement.remove();
+        emptyElement = null;
+      }
+
+      const stack: { id: TreeKey; depth: number }[] = [];
+      for (let index = 0; index < count; index += 1) {
+        const row = controller.getRowAt(index);
+        if (row === null) continue;
+        let entry = rowElements.get(row.id);
+        if (entry === undefined) {
+          const el = document.createElement("div");
+          el.setAttribute("role", "treeitem");
+          el.tabIndex = -1;
+          entry = { el, lastRow: null, rendered: false };
+          rowElements.set(row.id, entry);
+          elementToId.set(el, row.id);
+        }
+        applyRow(row, entry);
+
+        while (stack.length > 0) {
+          const top = stack[stack.length - 1];
+          if (top === undefined || top.depth < row.level - 1) break;
+          stack.pop();
+        }
+        if (row.level <= 1) {
+          root.append(entry.el);
+        } else {
+          const parent = stack[stack.length - 1];
+          if (parent !== undefined) {
+            const group = groupFor(parent.id);
+            if (group.parentElement !== rowElements.get(parent.id)?.el) {
+              rowElements.get(parent.id)?.el.append(group);
+            }
+            group.append(entry.el);
+          } else {
+            root.append(entry.el);
+          }
+        }
+        stack.push({ id: row.id, depth: row.level - 1 });
+      }
+    } finally {
+      refreshing = false;
+    }
+  };
+
+  const unsubscribe = controller.subscribe(refresh);
+  const interactions = attachTreeInteractions(root, {
+    controller,
+    getRowElement: (id) => rowElements.get(id)?.el ?? null,
+    resolveId: (row) => elementToId.get(row) ?? null,
+  });
+  refresh();
+  interactions.sync();
+
+  return {
+    controller,
+    refresh() {
+      refresh();
+      interactions.sync();
+    },
+    async scrollToNode(id, scrollOptions = {}) {
+      await controller.revealNode(id);
+      refresh();
+      interactions.sync();
+      const el = rowElements.get(id)?.el;
+      if (el === undefined) return;
+      const align = scrollOptions.align ?? "auto";
+      const block =
+        align === "start"
+          ? "start"
+          : align === "end"
+            ? "end"
+            : align === "center"
+              ? "center"
+              : "nearest";
+      el.scrollIntoView?.({ block });
+      if (scrollOptions.focus === true) {
+        controller.setFocused(id);
+        el.focus();
+      }
+    },
+    destroy() {
+      if (destroyed) return;
+      destroyed = true;
+      unsubscribe();
+      interactions.destroy();
+      for (const entry of rowElements.values()) entry.el.remove();
+      rowElements.clear();
+      elementToId.clear();
+      for (const group of groups.values()) group.remove();
+      groups.clear();
+      emptyElement?.remove();
+      emptyElement = null;
+      root.removeAttribute("role");
+      root.removeAttribute("aria-label");
+      root.removeAttribute("aria-labelledby");
+      root.removeAttribute("aria-multiselectable");
+      root.removeAttribute("tabindex");
+      if (generatedId) root.removeAttribute("id");
+      controller.destroy();
+    },
+  };
+}

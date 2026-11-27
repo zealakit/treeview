@@ -7,6 +7,7 @@ import type { CanDrop, MoveEvent, MoveResult, OnMove } from "./dnd/types.js";
 import { validateMove } from "./dnd/validate-move.js";
 import { createTreeModel } from "./model/create-tree-model.js";
 import { createFlatten } from "./model/flatten.js";
+import { getPath } from "./model/find-path.js";
 import { createLazyLoader } from "./model/lazy.js";
 import type { LazyLoader } from "./model/lazy.js";
 import { createTreeMutations } from "./model/mutate.js";
@@ -495,8 +496,21 @@ export function createTreeController<T>(
     expandSiblings: (id) => {
       if (lazy !== null) lazy.expandSiblings(id);
     },
-    revealNode: async (id) =>
-      lazy !== null ? lazy.revealNode(id) : store.getVisibleIds().includes(id),
+    revealNode: async (id) => {
+      if (lazy !== null) return lazy.revealNode(id);
+      for (const ancestor of getPath(model, id)) {
+        if (ancestor === id) break;
+        const node = model.nodes.get(ancestor);
+        if (
+          node !== undefined &&
+          node.children !== null &&
+          node.children.length > 0
+        ) {
+          store.expand(ancestor);
+        }
+      }
+      return store.getVisibleIds().includes(id);
+    },
     isSelected: store.isSelected,
     getSelectedIds: store.getSelectedIds,
     select: (id, kind) => {
