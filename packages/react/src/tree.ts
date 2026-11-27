@@ -114,6 +114,8 @@ export function Tree<T>(props: TreeProps<T>): ReactElement {
         role: "tree",
         id: treeId,
         "aria-multiselectable": treeAria["aria-multiselectable"],
+        "aria-orientation": controller.orientation,
+        "data-orientation": controller.orientation,
         className: props.className,
         "data-slot": "tree",
       },

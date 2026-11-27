@@ -208,7 +208,9 @@ export const TreeItem = defineComponent({
       if (props.asChild) {
         return renderElement("div", props_, ownChildren, true);
       }
-      const children: VNodeChild[] = [...ownChildren];
+      const children: VNodeChild[] = [
+        h("div", { "data-slot": "tree-item-row" }, ownChildren),
+      ];
       if (row.expanded && row.hasChildren) {
         const node = context.controller.model.nodes.get(row.id);
         const childIds = node?.children ?? [];

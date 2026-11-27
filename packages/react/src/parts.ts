@@ -132,26 +132,48 @@ export function TreeItem<T>(props: TreeItemProps<T>): ReactElement {
     (node: HTMLElement | null) => registerRow(row.id, node),
     [registerRow, row.id],
   );
-  const children: ReactNode[] = [];
-  if (props.children !== undefined) children.push(props.children);
+  const rowContent = createElement(
+    "div",
+    { "data-slot": "tree-item-row", key: "row" },
+    props.children,
+  );
+  const children: ReactNode[] = [rowContent];
+  let group: ReactElement | null = null;
   if (row.expanded && row.hasChildren) {
     const node = controller.model.nodes.get(row.id);
     const childIds = node?.children ?? [];
     const rows = childIds.map((id) => controller.getRow(id));
-    children.push(
-      createElement(
-        TreeGroup,
-        { key: "group" },
-        rows.map((child) => (child === null ? null : renderRow(child))),
-      ),
+    group = createElement(
+      TreeGroup,
+      { key: "group" },
+      rows.map((child) => (child === null ? null : renderRow(child))),
     );
+    children.push(group);
   }
-  const element = renderElement(
-    "div",
-    { ...rowProps(row, controller, treeId), ref, "data-slot": "tree-item" },
-    props.asChild === true ? props.children : children,
-    props.asChild === true,
-  );
+  const treeItemProps = {
+    ...rowProps(row, controller, treeId),
+    ref,
+    "data-slot": "tree-item",
+  };
+  if (props.asChild === true) {
+    const child = Children.only(props.children);
+    if (!isValidElement(child)) {
+      throw new Error("TreeView: asChild needs exactly one React element.");
+    }
+    const childProps = (child.props ?? {}) as AnyProps;
+    const element = cloneElement(
+      child as ReactElement<AnyProps>,
+      mergeProps(treeItemProps, childProps),
+      createElement(
+        "div",
+        { "data-slot": "tree-item-row", key: "row" },
+        childProps.children as ReactNode,
+      ),
+      group,
+    );
+    return createElement(RowContext.Provider, { value: row }, element);
+  }
+  const element = renderElement("div", treeItemProps, children, false);
   return createElement(RowContext.Provider, { value: row }, element);
 }
 

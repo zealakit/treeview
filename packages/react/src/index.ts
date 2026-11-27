@@ -27,5 +27,6 @@ export type {
   TreeKey,
   TreeMessages,
   TreeOptions,
+  TreeOrientation,
   TreeRow,
 } from "@zealakit/treeview-core";

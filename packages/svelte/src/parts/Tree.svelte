@@ -172,6 +172,8 @@
   bind:this={treeElement}
   class={className}
   data-slot="tree"
+  aria-orientation={tree.controller.orientation}
+  data-orientation={tree.controller.orientation}
   aria-label={ariaLabel}
   aria-labelledby={ariaLabelledby}
 >

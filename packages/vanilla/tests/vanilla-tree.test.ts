@@ -199,3 +199,18 @@ test("[NP1][NP4] destroy removes every element, restores the root and does not l
     root.remove();
   }
 });
+
+test("[TV-LAYOUT-2] clicking group whitespace does not select or toggle the parent row", () => {
+  const { root, handle } = makeTree();
+  handle.controller.expand("a");
+  handle.refresh();
+  handle.controller.setFocused("b");
+  const group = root.querySelector<HTMLElement>('[role="group"]');
+  assert.ok(group);
+  group.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  assert.deepEqual(handle.controller.getSelectedIds(), []);
+  assert.equal(handle.controller.getFocusedId(), "b");
+  assert.equal(handle.controller.isExpanded("a"), true);
+  handle.destroy();
+  root.remove();
+});

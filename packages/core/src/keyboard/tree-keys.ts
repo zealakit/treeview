@@ -1,4 +1,4 @@
-import type { TreeKey } from "../model/types.js";
+import type { TreeKey, TreeOrientation } from "../model/types.js";
 
 /** Modifier slice of a keyboard event, framework-free for testability. */
 export type KeyModifiers = {
@@ -17,9 +17,10 @@ export type KeyboardControllerMove = (
 
 /** The controller surface the APG mapper needs (keeps this module DOM-free). */
 export type KeyboardController = {
-  readonly dir: "ltr" | "rtl";
+  readonly dir: "ltr" | "rtl" | "auto";
   readonly checkable: boolean;
   readonly selectionMode: "none" | "single" | "multiple";
+  readonly orientation?: TreeOrientation | undefined;
   readonly keyboardMove?: boolean;
   readonly keyboardReorder?: boolean;
   getRowCount(): number;
@@ -78,27 +79,39 @@ export function handleTreeKey(
     return reorder(controller, key);
   }
 
+  const verticalStep = (delta: 1 | -1): number => {
+    if (controller.orientation !== "horizontal" || focused === null) {
+      return index + delta;
+    }
+    const siblings = controller.getSiblingIds(focused);
+    const at = siblings.indexOf(focused);
+    const sibling = at < 0 ? undefined : siblings[at + delta];
+    return sibling === undefined ? index + delta : visible.indexOf(sibling);
+  };
+
   if (key === "ArrowDown") {
     if (ctrl) return false;
+    const next = verticalStep(1);
     if (shift && controller.selectionMode === "multiple") {
-      const id = visible[index + 1];
+      const id = visible[next];
       if (id === undefined) return false;
       controller.setFocused(id);
       controller.select(id, "toggle");
       return true;
     }
-    return moveFocus(index + 1);
+    return moveFocus(next);
   }
   if (key === "ArrowUp") {
     if (ctrl) return false;
+    const previous = verticalStep(-1);
     if (shift && controller.selectionMode === "multiple") {
-      const id = visible[index - 1];
+      const id = visible[previous];
       if (id === undefined) return false;
       controller.setFocused(id);
       controller.select(id, "toggle");
       return true;
     }
-    return moveFocus(index - 1);
+    return moveFocus(previous);
   }
 
   if (key === "ArrowRight" || key === "ArrowLeft") {

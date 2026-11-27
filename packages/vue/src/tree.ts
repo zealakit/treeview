@@ -254,6 +254,8 @@ export const Tree = defineComponent({
           role: "tree",
           id: treeId,
           "aria-multiselectable": aria["aria-multiselectable"],
+          "aria-orientation": controller.orientation,
+          "data-orientation": controller.orientation,
           "data-slot": "tree",
         }),
         slots.default?.(),

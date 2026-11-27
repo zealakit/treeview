@@ -23,6 +23,7 @@ import type {
   TreeDataSource,
   TreeKey,
   TreeModel,
+  TreeOrientation,
   TreeRow,
 } from "./model/types.js";
 import { parseSnapshot, createSnapshot } from "./persist/snapshot.js";
@@ -94,7 +95,8 @@ export type TreeOptions<T> = {
       ) => void)
     | undefined;
   readonly warn?: ((message: string) => void) | undefined;
-  readonly dir?: "ltr" | "rtl" | undefined;
+  readonly dir?: "ltr" | "rtl" | "auto" | undefined;
+  readonly orientation?: TreeOrientation | undefined;
   readonly region?: boolean | { readonly label?: string } | undefined;
   readonly onAction?: ((id: TreeKey) => void) | undefined;
 };
@@ -105,7 +107,8 @@ export type TreeController<T> = {
   readonly check: CheckStateStore<T>;
   readonly checkable: boolean;
   readonly selectionMode: SelectionMode;
-  readonly dir: "ltr" | "rtl";
+  readonly dir: "ltr" | "rtl" | "auto";
+  readonly orientation: TreeOrientation;
   readonly keyboardMove?: boolean;
   readonly keyboardReorder?: boolean;
   readonly getVersion: () => number;
@@ -143,6 +146,10 @@ export type TreeController<T> = {
   readonly setFocused: (id: TreeKey | null) => void;
   readonly getFocusedId: () => TreeKey | null;
   readonly getVisibleIds: () => readonly TreeKey[];
+  readonly canHaveChildren: (id: TreeKey) => boolean;
+  readonly maxDepth: number | undefined;
+  readonly messages: TreeMessages;
+  readonly clearDragState: () => void;
   readonly getSiblingIds: (id: TreeKey) => readonly TreeKey[];
   readonly runAction: (id: TreeKey) => void;
   readonly handleKey: (key: string, modifiers?: KeyModifiers) => boolean;
@@ -428,6 +435,7 @@ export function createTreeController<T>(
   };
 
   const dir = options.dir ?? "ltr";
+  const orientation: TreeOrientation = options.orientation ?? "vertical";
   const runAction = (id: TreeKey): void => {
     if (options.onAction !== undefined) {
       options.onAction(id);
@@ -450,6 +458,13 @@ export function createTreeController<T>(
     checkable,
     selectionMode,
     dir,
+    orientation,
+    canHaveChildren: isContainer,
+    maxDepth: options.maxDepth,
+    messages,
+    clearDragState: () => {
+      bump();
+    },
     ...(options.keyboardMove === undefined
       ? {}
       : { keyboardMove: options.keyboardMove }),

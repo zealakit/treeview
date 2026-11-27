@@ -231,6 +231,31 @@ export function runTreeContractSuite(
     }
   });
 
+  test(`[TV-CT-11] ${name}: tree-item-row wraps content and precedes the nested group`, async () => {
+    const tree = await driver.mount({ items: ITEMS, defaultExpanded: ["a"] });
+    try {
+      const root = treeRoot(tree.container);
+      assert.equal(attr(root, "aria-orientation"), "vertical");
+      assert.equal(attr(root, "data-orientation"), "vertical");
+      const item = tree.getRow("a");
+      assert.ok(item);
+      const direct = [...(item.children ?? [])].map(
+        (child) =>
+          child.getAttribute("data-slot") ?? child.getAttribute("role"),
+      );
+      assert.equal(direct[0], "tree-item-row");
+      assert.equal(direct[1], "tree-group");
+      const rowContent = item.querySelector(
+        ':scope > [data-slot="tree-item-row"]',
+      );
+      assert.ok(rowContent);
+      const label = rowContent.querySelector('[data-slot="tree-item-label"]');
+      assert.ok(label);
+    } finally {
+      await tree.cleanup();
+    }
+  });
+
   test(`[TV-CT-6] ${name}: lazy branches load and expose aria-busy`, async () => {
     const tree = await driver.mount({
       items: [

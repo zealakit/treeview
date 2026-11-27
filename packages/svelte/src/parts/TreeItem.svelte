@@ -60,7 +60,7 @@
   data-pending={row.pending ? "true" : undefined}
   style:--tree-level={row.level}
 >
-  {@render children?.()}
+  <div data-slot="tree-item-row">{@render children?.()}</div>
   {#if row.expanded && row.hasChildren}
     <TreeGroup>
       {#each childRows as child (child.id)}

@@ -390,3 +390,43 @@ test("[TV-FOCUS-3] focusing a nested row sets that row as the controller focus",
   handle.destroy();
   tree.remove();
 });
+
+test("[TV-LAYOUT-1] horizontal orientation uses Left/Right for depth and Up/Down for siblings", () => {
+  const controller = make({ orientation: "horizontal", defaultExpanded: [] });
+  controller.setFocused("a");
+  assert.equal(controller.handleKey("ArrowRight"), true);
+  assert.equal(controller.isExpanded("a"), true);
+  assert.equal(controller.getFocusedId(), "a");
+  assert.equal(controller.handleKey("ArrowRight"), true);
+  assert.equal(controller.getFocusedId(), "a1");
+  assert.equal(controller.handleKey("ArrowLeft"), true);
+  assert.equal(controller.getFocusedId(), "a");
+  assert.equal(controller.handleKey("ArrowLeft"), true);
+  assert.equal(controller.isExpanded("a"), false);
+
+  const expanded = make({ orientation: "horizontal", defaultExpanded: ["a"] });
+  expanded.setFocused("a1");
+  assert.equal(expanded.handleKey("ArrowDown"), true);
+  assert.equal(expanded.getFocusedId(), "a2");
+  assert.equal(expanded.handleKey("ArrowDown"), true);
+  assert.equal(expanded.getFocusedId(), "a3");
+  assert.equal(expanded.handleKey("ArrowDown"), true);
+  assert.equal(expanded.getFocusedId(), "b");
+  assert.equal(expanded.handleKey("ArrowUp"), true);
+  assert.equal(expanded.getFocusedId(), "a");
+});
+
+test("[TV-LAYOUT-1][TV-RTL-1] horizontal orientation flips Left/Right in RTL", () => {
+  const rtl = make({
+    orientation: "horizontal",
+    dir: "rtl",
+    defaultExpanded: [],
+  });
+  rtl.setFocused("a");
+  assert.equal(rtl.handleKey("ArrowLeft"), true);
+  assert.equal(rtl.isExpanded("a"), true);
+  assert.equal(rtl.handleKey("ArrowLeft"), true);
+  assert.equal(rtl.getFocusedId(), "a1");
+  assert.equal(rtl.handleKey("ArrowRight"), true);
+  assert.equal(rtl.getFocusedId(), "a");
+});

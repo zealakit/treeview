@@ -9,6 +9,9 @@ export type CheckStrategy = "all" | "leaves" | "parents";
 
 export type SelectionMode = "none" | "single" | "multiple";
 
+/** Layout direction of the tree diagram. */
+export type TreeOrientation = "vertical" | "horizontal";
+
 export type DropPosition = "before" | "after" | "inside";
 
 /**

@@ -67,6 +67,7 @@ const SLOTS: Record<VanillaPartName, string> = {
 
 type RowEntry<T> = {
   readonly el: HTMLElement;
+  readonly contentEl: HTMLDivElement;
   lastRow: TreeRow<T> | null;
   rendered: boolean;
 };
@@ -98,6 +99,8 @@ export function createTree<T>(
 
   root.setAttribute("role", "tree");
   root.id = treeId;
+  root.setAttribute("aria-orientation", controller.orientation);
+  root.setAttribute("data-orientation", controller.orientation);
   if (controller.selectionMode === "multiple") {
     root.setAttribute("aria-multiselectable", "true");
   } else {
@@ -115,9 +118,9 @@ export function createTree<T>(
   const labelIdFor = (id: TreeKey): string =>
     `${treeId}-l-${escapeTreeKey(id)}`;
 
-  const renderRow = (row: TreeRow<T>, el: HTMLElement): void => {
+  const renderRow = (row: TreeRow<T>, contentEl: HTMLElement): void => {
     const labelId = labelIdFor(row.id);
-    el.replaceChildren();
+    contentEl.replaceChildren();
     const ctx: VanillaRowContext = {
       part(name, element) {
         element.setAttribute("data-slot", SLOTS[name]);
@@ -134,7 +137,7 @@ export function createTree<T>(
         if (name === "label") element.id = labelId;
       },
     };
-    options.renderRow(row, el, ctx);
+    options.renderRow(row, contentEl, ctx);
   };
 
   const applyRow = (row: TreeRow<T>, entry: RowEntry<T>): void => {
@@ -194,20 +197,20 @@ export function createTree<T>(
       entry.lastRow === null ||
       entry.lastRow.item !== row.item
     ) {
-      renderRow(row, el);
+      renderRow(row, entry.contentEl);
       entry.rendered = true;
     }
     entry.lastRow = row;
 
     const renaming = controller.getRenamingId() === row.id;
-    const existingInput = el.querySelector<HTMLInputElement>(
+    const existingInput = entry.contentEl.querySelector<HTMLInputElement>(
       '[data-slot="tree-item-rename-input"]',
     );
     if (renaming && existingInput === null) {
       const input = document.createElement("input");
       input.type = "text";
       input.setAttribute("data-slot", "tree-item-rename-input");
-      el.append(input);
+      entry.contentEl.append(input);
       const error = controller.getRenameError();
       if (error !== null) {
         const errorId = `${el.id}-error`;
@@ -236,18 +239,20 @@ export function createTree<T>(
       if (error === null) {
         existingInput.removeAttribute("aria-invalid");
         existingInput.removeAttribute("aria-describedby");
-        el.querySelector('[data-slot="tree-item-rename-error"]')?.remove();
+        entry.contentEl
+          .querySelector('[data-slot="tree-item-rename-error"]')
+          ?.remove();
       } else {
         existingInput.setAttribute("aria-invalid", "true");
         existingInput.setAttribute("aria-describedby", errorId);
-        let message = el.querySelector<HTMLElement>(
+        let message = entry.contentEl.querySelector<HTMLElement>(
           '[data-slot="tree-item-rename-error"]',
         );
         if (message === null) {
           message = document.createElement("span");
           message.id = errorId;
           message.setAttribute("data-slot", "tree-item-rename-error");
-          el.append(message);
+          entry.contentEl.append(message);
         }
         message.textContent = error;
       }
@@ -258,7 +263,9 @@ export function createTree<T>(
         renameCleanups.delete(row.id);
       }
       existingInput?.remove();
-      el.querySelector('[data-slot="tree-item-rename-error"]')?.remove();
+      entry.contentEl
+        .querySelector('[data-slot="tree-item-rename-error"]')
+        ?.remove();
     }
   };
 
@@ -267,6 +274,7 @@ export function createTree<T>(
     if (existing !== undefined) return existing;
     const group = document.createElement("div");
     group.setAttribute("role", "group");
+    group.setAttribute("data-slot", "tree-group");
     groups.set(id, group);
     return group;
   };
@@ -332,7 +340,10 @@ export function createTree<T>(
           const el = document.createElement("div");
           el.setAttribute("role", "treeitem");
           el.tabIndex = -1;
-          entry = { el, lastRow: null, rendered: false };
+          const contentEl = document.createElement("div");
+          contentEl.setAttribute("data-slot", "tree-item-row");
+          el.append(contentEl);
+          entry = { el, contentEl, lastRow: null, rendered: false };
           rowElements.set(row.id, entry);
           elementToId.set(el, row.id);
         }
@@ -432,6 +443,8 @@ export function createTree<T>(
       emptyElement?.remove();
       emptyElement = null;
       root.removeAttribute("role");
+      root.removeAttribute("aria-orientation");
+      root.removeAttribute("data-orientation");
       root.removeAttribute("aria-label");
       root.removeAttribute("aria-labelledby");
       root.removeAttribute("aria-multiselectable");

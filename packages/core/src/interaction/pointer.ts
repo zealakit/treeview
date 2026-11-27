@@ -27,6 +27,18 @@ export function attachPointer<T>(
     if (!(event.target instanceof Element)) return;
     const row = event.target.closest<HTMLElement>('[role="treeitem"]');
     if (row === null || !treeElement.contains(row)) return;
+    if (treeElement.querySelector('[data-slot="tree-item-row"]') !== null) {
+      const rowContent = event.target.closest<HTMLElement>(
+        '[data-slot="tree-item-row"]',
+      );
+      if (rowContent === null) {
+        // A click on the row chrome itself is fine; only group whitespace is dead.
+        const target = event.target;
+        if (target !== row && target.closest('[role="group"]') !== null) return;
+      } else if (rowContent.closest('[role="treeitem"]') !== row) {
+        return;
+      }
+    }
     const id = options.resolveId(row);
     if (id === null) return;
     const slot = slotOf(event.target);
@@ -61,6 +73,18 @@ export function attachPointer<T>(
     if (!(event.target instanceof Element)) return;
     const row = event.target.closest<HTMLElement>('[role="treeitem"]');
     if (row === null || !treeElement.contains(row)) return;
+    if (treeElement.querySelector('[data-slot="tree-item-row"]') !== null) {
+      const rowContent = event.target.closest<HTMLElement>(
+        '[data-slot="tree-item-row"]',
+      );
+      if (rowContent === null) {
+        // A click on the row chrome itself is fine; only group whitespace is dead.
+        const target = event.target;
+        if (target !== row && target.closest('[role="group"]') !== null) return;
+      } else if (rowContent.closest('[role="treeitem"]') !== row) {
+        return;
+      }
+    }
     const id = options.resolveId(row);
     if (id === null) return;
     const node = controller.model.nodes.get(id);
