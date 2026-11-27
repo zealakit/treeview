@@ -61,7 +61,7 @@ export function attachRenameInput<T>(
   input.addEventListener("keydown", onKeyDown);
   input.addEventListener("blur", onBlur);
   input.focus();
-  input.select();
+  input.setSelectionRange(0, input.value.length);
 
   return () => {
     input.removeEventListener("keydown", onKeyDown);

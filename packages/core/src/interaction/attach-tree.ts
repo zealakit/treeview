@@ -89,7 +89,11 @@ export function attachTreeInteractions<T>(
     if (handled) {
       event.preventDefault();
       const focused = controller.getFocusedId();
-      if (focused !== null) focusRow(focused);
+      // F2 opens a rename input that owns focus; refocusing the row here would
+      // blur the input immediately and cancel the rename.
+      if (focused !== null && controller.getRenamingId() === null) {
+        focusRow(focused);
+      }
       applyFocusVisible();
       return;
     }

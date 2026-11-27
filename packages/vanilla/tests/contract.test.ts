@@ -20,12 +20,22 @@ runTreeContractSuite("vanilla", {
       checkable: options.checkable === true ? true : undefined,
       selectionMode: options.selectionMode,
       defaultExpanded: options.defaultExpanded,
-      onRename: options.onRename,
+      onRename:
+        options.onRename === undefined
+          ? undefined
+          : (id, name) => options.onRename?.(String(id), name) ?? false,
       loadChildren:
         options.loadChildren === undefined
           ? undefined
-          : async (id) => options.loadChildren?.(id) ?? [],
-      onContextMenu: options.onContextMenu,
+          : async (id) => options.loadChildren?.(String(id)) ?? [],
+      onContextMenu:
+        options.onContextMenu === undefined
+          ? undefined
+          : (event) =>
+              options.onContextMenu?.({
+                id: String(event.id),
+                ids: event.ids.map(String),
+              }),
       renderRow: (row, element, ctx) => {
         const toggle = document.createElement("span");
         toggle.textContent = row.hasChildren ? (row.expanded ? "▾" : "▸") : "";

@@ -46,7 +46,8 @@ const treeElement = (expanded: readonly string[]) =>
       renderRow: row,
       "aria-label": "Files",
     } as never,
-    createElement(TreeItems, null, row),
+    // oxlint-disable-next-line react/no-children-prop -- render-prop children cannot be positional in createElement
+    createElement(TreeItems<Item>, { children: row }),
   );
 
 test("[TV-ADP-1][NQ11] server render and hydration keep identical ids and ARIA", async () => {
@@ -120,7 +121,8 @@ test("[TV-ROW-1] memoized rows skip re-render when their row object is unchanged
           renderRow: counted,
           "aria-label": "Files",
         } as never,
-        createElement(TreeItems, null, counted),
+        // oxlint-disable-next-line react/no-children-prop -- render-prop children cannot be positional in createElement
+        createElement(TreeItems<Item>, { children: counted }),
       ),
     );
   });
@@ -169,7 +171,8 @@ test("[TV-ADP-1] asChild merges className and user-first click", async () => {
           renderRow: custom,
           "aria-label": "Files",
         } as never,
-        createElement(TreeItems, null, custom),
+        // oxlint-disable-next-line react/no-children-prop -- render-prop children cannot be positional in createElement
+        createElement(TreeItems<Item>, { children: custom }),
       ),
     );
   });

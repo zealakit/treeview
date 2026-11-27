@@ -286,6 +286,22 @@ export function createTree<T>(
         emptyElement = null;
       }
 
+      const cursors = new Map<HTMLElement, HTMLElement | null>();
+      const place = (container: HTMLElement, element: HTMLElement): void => {
+        const cursor = cursors.get(container) ?? null;
+        if (
+          element.parentElement !== container ||
+          element.previousElementSibling !== cursor
+        ) {
+          const reference =
+            cursor === null
+              ? container.firstElementChild
+              : cursor.nextElementSibling;
+          container.insertBefore(element, reference);
+        }
+        cursors.set(container, element);
+      };
+
       const stack: { id: TreeKey; depth: number }[] = [];
       for (let index = 0; index < count; index += 1) {
         const row = controller.getRowAt(index);
@@ -307,7 +323,7 @@ export function createTree<T>(
           stack.pop();
         }
         if (row.level <= 1) {
-          root.append(entry.el);
+          place(root, entry.el);
         } else {
           const parent = stack[stack.length - 1];
           if (parent !== undefined) {
@@ -315,9 +331,9 @@ export function createTree<T>(
             if (group.parentElement !== rowElements.get(parent.id)?.el) {
               rowElements.get(parent.id)?.el.append(group);
             }
-            group.append(entry.el);
+            place(group, entry.el);
           } else {
-            root.append(entry.el);
+            place(root, entry.el);
           }
         }
         stack.push({ id: row.id, depth: row.level - 1 });

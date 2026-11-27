@@ -62,7 +62,8 @@ runTreeContractSuite("react", {
             },
             "aria-label": "Contract tree",
           } as never,
-          createElement(TreeItems, null, renderRow),
+          // oxlint-disable-next-line react/no-children-prop -- render-prop children cannot be positional in createElement
+          createElement(TreeItems<ContractItem>, { children: renderRow }),
           createElement(TreeEmpty, null, "Nothing here"),
         ),
       );
