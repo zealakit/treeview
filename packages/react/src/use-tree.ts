@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useSyncExternalStore } from "react";
+import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import { createTreeController } from "@zealakit/treeview-core";
 import type {
   TreeController,
@@ -15,11 +15,7 @@ export type TreeHandle<T> = {
 export function useTree<T>(options: TreeOptions<T>): TreeHandle<T> {
   const reactId = useId();
   const treeId = `zealakit-tree-${reactId.replace(/[^a-zA-Z0-9-]/g, "")}`;
-  const ref = useRef<TreeController<T> | null>(null);
-  if (ref.current === null) {
-    ref.current = createTreeController(options);
-  }
-  const controller = ref.current;
+  const [controller] = useState(() => createTreeController(options));
   useSyncExternalStore(
     controller.subscribe,
     controller.getVersion,

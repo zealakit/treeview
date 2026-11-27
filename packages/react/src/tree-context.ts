@@ -1,12 +1,10 @@
 import { createContext, useContext } from "react";
-import type { TreeController, TreeKey } from "@zealakit/treeview-core";
+import type { TreeController, TreeKey, TreeRow } from "@zealakit/treeview-core";
 
 export type TreeContextValue<T> = {
   readonly controller: TreeController<T>;
   readonly treeId: string;
-  readonly renderRow: (
-    row: import("@zealakit/treeview-core").TreeRow<T>,
-  ) => React.ReactNode;
+  readonly renderRow: (row: TreeRow<T>) => React.ReactNode;
   readonly registerRow: (id: TreeKey, element: HTMLElement | null) => void;
   readonly getRowElement: (id: TreeKey) => HTMLElement | null;
 };

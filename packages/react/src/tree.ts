@@ -1,3 +1,4 @@
+/* oxlint-disable react/refs -- the row registry ref is only read inside event handlers. */
 import { useCallback, useEffect, useMemo, useRef, createElement } from "react";
 import type { ReactElement, ReactNode } from "react";
 import {
@@ -27,6 +28,7 @@ export type TreeProps<T> = TreeOptions<T> & {
 /** Root provider: creates the controller, the tree element and the interaction layer. */
 export function Tree<T>(props: TreeProps<T>): ReactElement {
   const { controller, treeId } = useTree(props);
+  const { onController, onContextMenu } = props;
   const elementRef = useRef<HTMLDivElement | null>(null);
   const rows = useRef(new Map<TreeKey, HTMLElement>());
 
@@ -50,8 +52,8 @@ export function Tree<T>(props: TreeProps<T>): ReactElement {
   }, []);
 
   useEffect(() => {
-    props.onController?.(controller);
-  }, [controller, props.onController]);
+    onController?.(controller);
+  }, [controller, onController]);
 
   useEffect(() => {
     const element = elementRef.current;
@@ -71,19 +73,19 @@ export function Tree<T>(props: TreeProps<T>): ReactElement {
     });
     handle.sync();
     const menu =
-      props.onContextMenu === undefined
+      onContextMenu === undefined
         ? () => undefined
         : attachContextMenu(element, {
             controller,
             getRowElement,
             resolveId,
-            onContextMenu: props.onContextMenu,
+            onContextMenu,
           });
     return () => {
       menu();
       handle.destroy();
     };
-  }, [controller, getRowElement, resolveId, props.onContextMenu]);
+  }, [controller, getRowElement, resolveId, onContextMenu]);
 
   const value = useMemo<TreeContextValue<T>>(
     () => ({
