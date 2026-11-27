@@ -230,6 +230,27 @@ export function createTree<T>(
           },
         }),
       );
+    } else if (renaming && existingInput !== null) {
+      const error = controller.getRenameError();
+      const errorId = `${el.id}-error`;
+      if (error === null) {
+        existingInput.removeAttribute("aria-invalid");
+        existingInput.removeAttribute("aria-describedby");
+        el.querySelector('[data-slot="tree-item-rename-error"]')?.remove();
+      } else {
+        existingInput.setAttribute("aria-invalid", "true");
+        existingInput.setAttribute("aria-describedby", errorId);
+        let message = el.querySelector<HTMLElement>(
+          '[data-slot="tree-item-rename-error"]',
+        );
+        if (message === null) {
+          message = document.createElement("span");
+          message.id = errorId;
+          message.setAttribute("data-slot", "tree-item-rename-error");
+          el.append(message);
+        }
+        message.textContent = error;
+      }
     } else if (!renaming) {
       const cleanup = renameCleanups.get(row.id);
       if (cleanup !== undefined) {

@@ -299,3 +299,58 @@ test("[TV-ROW-1] getVersion increments on state changes and stays put on no-ops"
   controller.select("a1");
   assert.equal(controller.getVersion(), afterSelect);
 });
+
+test("[TV-PERSIST-3] restore loads saved lazy branches concurrently up to loadConcurrency", async () => {
+  type LazyItem = {
+    readonly id: string;
+    readonly label: string;
+    readonly lazy?: boolean;
+    readonly children?: readonly LazyItem[];
+  };
+  const lazyItems: readonly LazyItem[] = [
+    { id: "l1", label: "L1", lazy: true },
+    { id: "l2", label: "L2", lazy: true },
+    { id: "l3", label: "L3", lazy: true },
+    { id: "l4", label: "L4", lazy: true },
+    { id: "l5", label: "L5", lazy: true },
+  ];
+  let active = 0;
+  let peak = 0;
+  const releases: (() => void)[] = [];
+  const controller = createTreeController<LazyItem>({
+    items: lazyItems,
+    getId: (item) => item.id,
+    getTextValue: (item) => item.label,
+    getChildren: (item) => (item.lazy === true ? null : (item.children ?? [])),
+    loadChildren: (id) =>
+      new Promise((resolve) => {
+        active += 1;
+        peak = Math.max(peak, active);
+        releases.push(() => {
+          active -= 1;
+          resolve([{ id: `${id}-child`, label: "child" }]);
+        });
+      }),
+    loadConcurrency: 3,
+  });
+
+  const restored = controller.restore({
+    v: 1,
+    expanded: ["l1", "l2", "l3", "l4", "l5"],
+    selected: [],
+    checked: [],
+    focused: null,
+    cut: [],
+  });
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.ok(peak > 1, `expected concurrent loads, peak ${peak}`);
+  assert.ok(peak <= 3, `expected at most 3 concurrent loads, peak ${peak}`);
+  for (;;) {
+    const batch = releases.splice(0, 3);
+    if (batch.length === 0) break;
+    for (const release of batch) release();
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  await restored;
+  assert.equal(peak, 3);
+});

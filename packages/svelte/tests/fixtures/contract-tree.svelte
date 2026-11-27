@@ -25,6 +25,7 @@
     selectionMode?: "none" | "single" | "multiple";
     checkable?: boolean;
     onRename?: (id: string, name: string) => boolean;
+    validateName?: (name: string) => string | null;
     loadChildren?: (id: string) => Promise<readonly Item[]>;
     onContextMenu?: (event: {
       id: string;
@@ -39,6 +40,7 @@
     selectionMode,
     checkable,
     onRename,
+    validateName,
     loadChildren,
     onContextMenu,
     onController,
@@ -56,6 +58,7 @@
   {selectionMode}
   {defaultExpanded}
   {onRename}
+  {validateName}
   {onContextMenu}
   {onController}
   loadChildren={loadChildren === undefined

@@ -136,8 +136,15 @@ export function attachTreeInteractions<T>(
       return focused === null ? -1 : controller.getIndexOf(focused);
     },
     onActivate: (index) => {
+      // The engine resolves a focus inside a nested group to its ancestor row
+      // (`element.contains`), which would steal focus from the real row. Only
+      // accept an activation that actually landed on that row element.
       const row = controller.getRowAt(index);
-      if (row !== null) controller.setFocused(row.id);
+      if (row === null) return;
+      const element = options.getRowElement(row.id);
+      if (element !== null && document.activeElement === element) {
+        controller.setFocused(row.id);
+      }
     },
   });
 
@@ -145,8 +152,11 @@ export function attachTreeInteractions<T>(
 
   const sync = (): void => {
     roving.sync();
-    const rows = treeElement.querySelectorAll('[role="treeitem"]');
+    const rows = [
+      ...treeElement.querySelectorAll<HTMLElement>('[role="treeitem"]'),
+    ];
     treeElement.tabIndex = rows.length === 0 ? 0 : -1;
+    for (const row of rows) row.tabIndex = -1;
     const focused = controller.getFocusedId();
     if (focused !== null) {
       const element = options.getRowElement(focused);
@@ -155,8 +165,13 @@ export function attachTreeInteractions<T>(
         roving.setActiveIndex(controller.getIndexOf(focused));
       }
     } else if (rows.length > 0) {
-      const first = rows[0];
-      if (first instanceof HTMLElement) first.tabIndex = 0;
+      // TV-FOCUS-3: re-enter on the first visible selected row, else row 0.
+      const selected = rows.find((row) => {
+        const id = options.resolveId(row);
+        return id !== null && controller.isSelected(id);
+      });
+      const initial = selected ?? rows[0];
+      if (initial !== undefined) initial.tabIndex = 0;
     }
     applyFocusVisible();
   };

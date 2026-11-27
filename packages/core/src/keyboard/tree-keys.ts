@@ -43,6 +43,7 @@ export type KeyboardController = {
   cut(ids?: readonly TreeKey[]): void;
   paste(targetId?: TreeKey): Promise<unknown>;
   clearCut(): void;
+  getCutIds(): readonly TreeKey[];
   runAction(id: TreeKey): void;
   readonly move?: KeyboardControllerMove;
 };
@@ -178,6 +179,8 @@ export function handleTreeKey(
 
   if (key === "Escape") {
     if (controller.keyboardMove === false) return false;
+    // Do not swallow Escape when there is no cut: an outer layer (dialog) owns it.
+    if (controller.getCutIds().length === 0) return false;
     controller.clearCut();
     return true;
   }

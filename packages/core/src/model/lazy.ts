@@ -27,6 +27,8 @@ export type LazyLoaderOptions<T> = AttachChildrenOptions<T> & {
 
 export type LazyLoader = {
   readonly expand: (id: TreeKey) => void;
+  /** Load one branch and resolve when it settles (restore/reload use this). */
+  readonly load: (id: TreeKey) => Promise<boolean>;
   readonly collapse: (id: TreeKey) => void;
   readonly reload: (id: TreeKey) => Promise<boolean>;
   readonly expandSiblings: (id: TreeKey) => void;
@@ -174,6 +176,9 @@ export function createLazyLoader<T>(
   return {
     expand(id) {
       void loadNode(id, true);
+    },
+    load(id) {
+      return loadNode(id, true);
     },
     collapse(id) {
       const controller = inflight.get(id);

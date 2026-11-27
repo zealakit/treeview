@@ -51,6 +51,7 @@ runTreeContractSuite("react", {
             selectionMode: options.selectionMode,
             defaultExpanded: options.defaultExpanded,
             onRename: options.onRename,
+            validateName: options.validateName,
             loadChildren:
               options.loadChildren === undefined
                 ? undefined

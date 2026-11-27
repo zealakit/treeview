@@ -279,3 +279,114 @@ test("[TV-TYPE-1..3][TV-FOCUS-3..6] engine typeahead and empty-tree tabindex", (
   emptyHandle.destroy();
   emptyTree.remove();
 });
+
+test("[TV-FOCUS-3] initial tabindex prefers a visible selected row over rows[0]", () => {
+  const items: readonly Item[] = [
+    { id: "a", label: "A", children: [LEAF("a1"), LEAF("a2")] },
+    { id: "b", label: "B" },
+  ];
+  const controller = createTreeController<Item>({
+    items,
+    getId: (item) => item.id,
+    getTextValue: (item) => item.label,
+    getChildren: (item) => item.children ?? [],
+    defaultExpanded: ["a"],
+    selectionMode: "multiple",
+    defaultSelected: ["a2"],
+  });
+
+  const tree = document.createElement("div");
+  tree.setAttribute("role", "tree");
+  const elements = new Map<TreeKey, HTMLElement>();
+  for (const id of controller.getVisibleIds()) {
+    const row = document.createElement("div");
+    row.setAttribute("role", "treeitem");
+    row.tabIndex = -1;
+    tree.append(row);
+    elements.set(id, row);
+  }
+  document.body.append(tree);
+
+  const handle = attachTreeInteractions(tree, {
+    controller,
+    getRowElement: (id) => elements.get(id) ?? null,
+    resolveId: (row) => {
+      for (const [id, element] of elements) {
+        if (element === row) return id;
+      }
+      return null;
+    },
+  });
+  handle.sync();
+
+  assert.equal(elements.get("a")?.tabIndex, -1);
+  assert.equal(elements.get("a1")?.tabIndex, -1);
+  assert.equal(elements.get("a2")?.tabIndex, 0);
+  assert.equal(elements.get("b")?.tabIndex, -1);
+  handle.destroy();
+  tree.remove();
+});
+
+test("[TV-KEY-3] Escape without a cut is not consumed, so outer layers can close", () => {
+  const controller = make();
+  controller.setFocused("a1");
+  assert.equal(controller.handleKey("Escape"), false);
+  controller.cut(["a1"]);
+  assert.equal(controller.handleKey("Escape"), true);
+  assert.deepEqual(controller.getCutIds(), []);
+});
+
+test("[TV-FOCUS-3] focusing a nested row sets that row as the controller focus", () => {
+  const items: readonly Item[] = [
+    { id: "a", label: "A", children: [LEAF("a1"), LEAF("a2")] },
+    { id: "b", label: "B" },
+  ];
+  const controller = createTreeController<Item>({
+    items,
+    getId: (item) => item.id,
+    getTextValue: (item) => item.label,
+    getChildren: (item) => item.children ?? [],
+    defaultExpanded: ["a"],
+  });
+  const tree = document.createElement("div");
+  tree.setAttribute("role", "tree");
+  const elements = new Map<TreeKey, HTMLElement>();
+  const rootA = document.createElement("div");
+  rootA.setAttribute("role", "treeitem");
+  rootA.tabIndex = -1;
+  const group = document.createElement("div");
+  group.setAttribute("role", "group");
+  rootA.append(group);
+  tree.append(rootA);
+  elements.set("a", rootA);
+  for (const id of ["a1", "a2"]) {
+    const row = document.createElement("div");
+    row.setAttribute("role", "treeitem");
+    row.tabIndex = -1;
+    group.append(row);
+    elements.set(id, row);
+  }
+  const rootB = document.createElement("div");
+  rootB.setAttribute("role", "treeitem");
+  rootB.tabIndex = -1;
+  tree.append(rootB);
+  elements.set("b", rootB);
+  document.body.append(tree);
+  const handle = attachTreeInteractions(tree, {
+    controller,
+    getRowElement: (id) => elements.get(id) ?? null,
+    resolveId: (row) => {
+      for (const [id, element] of elements) {
+        if (element === row) return id;
+      }
+      return null;
+    },
+  });
+
+  elements.get("a2")?.focus();
+  assert.equal(controller.getFocusedId(), "a2");
+  elements.get("a1")?.focus();
+  assert.equal(controller.getFocusedId(), "a1");
+  handle.destroy();
+  tree.remove();
+});

@@ -26,6 +26,8 @@ const folderRoot: Node[] = [
     children: [
       { id: "docs-report", name: "report.pdf" },
       { id: "docs-notes", name: "notes.md" },
+      { id: "bao", name: "Báo cáo" },
+      { id: "don", name: "Đơn" },
     ],
   },
   {
@@ -34,11 +36,13 @@ const folderRoot: Node[] = [
     children: [
       { id: "media-photos", name: "Photos", children: [] },
       { id: "media-video", name: "Video", lazy: true },
+      { id: "retry", name: "Retry me", lazy: true },
     ],
   },
   { id: "archive", name: "Archive" },
 ];
 
+const retryAttempts = new Map<string, number>();
 const folderStatus = document.querySelector<HTMLElement>("#folder-status");
 const menuLog = document.querySelector<HTMLElement>("#menu-log");
 
@@ -75,7 +79,12 @@ const folders = createTree<Node>(requireElement("#folders"), {
     return true;
   },
   loadChildren: async (id) => {
-    await new Promise((resolve) => setTimeout(resolve, 400));
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    if (String(id).includes("retry")) {
+      const attempts = retryAttempts.get(String(id)) ?? 0;
+      retryAttempts.set(String(id), attempts + 1);
+      if (attempts === 0) throw new Error("Network unavailable");
+    }
     return [
       { id: `${String(id)}-clip`, name: "clip.mp4" },
       { id: `${String(id)}-raw`, name: "raw.mov" },
@@ -85,6 +94,11 @@ const folders = createTree<Node>(requireElement("#folders"), {
   onContextMenu: (event: TreeContextMenuEvent) => {
     if (menuLog !== null) {
       menuLog.textContent = `Context menu: ${String(event.id)} at ${event.clientX},${event.clientY} (${event.pointerType})`;
+      menuLog.dataset.menuId = String(event.id);
+      menuLog.dataset.menuType = event.pointerType;
+      menuLog.dataset.menuCount = String(
+        Number(menuLog.dataset.menuCount ?? "0") + 1,
+      );
     }
   },
   renderRow: (row, element, ctx) => {
@@ -92,7 +106,10 @@ const folders = createTree<Node>(requireElement("#folders"), {
     const toggle = element.firstElementChild;
     if (toggle instanceof HTMLElement) ctx.part("toggle", toggle);
     const label = element.lastElementChild;
-    if (label instanceof HTMLElement) ctx.part("label", label);
+    if (label instanceof HTMLElement) {
+      label.dataset.label = String(row.id);
+      ctx.part("label", label);
+    }
   },
 });
 
@@ -144,6 +161,7 @@ const permissions = createTree<Node>(requireElement("#permissions"), {
     ctx.part("checkbox", checkbox);
     const label = document.createElement("span");
     label.textContent = row.item.name;
+    label.dataset.label = String(row.id);
     element.append(label);
     ctx.part("label", label);
   },

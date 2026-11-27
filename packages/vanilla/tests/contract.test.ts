@@ -24,6 +24,7 @@ runTreeContractSuite("vanilla", {
         options.onRename === undefined
           ? undefined
           : (id, name) => options.onRename?.(String(id), name) ?? false,
+      validateName: options.validateName,
       loadChildren:
         options.loadChildren === undefined
           ? undefined

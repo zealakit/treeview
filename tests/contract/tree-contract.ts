@@ -16,6 +16,7 @@ export type ContractMountOptions = {
   readonly selectionMode?: "none" | "single" | "multiple";
   readonly checkable?: boolean;
   readonly onRename?: (id: string, name: string) => boolean;
+  readonly validateName?: (name: string) => string | null;
   readonly loadChildren?: (id: string) => Promise<readonly ContractItem[]>;
   readonly onContextMenu?: (event: {
     id: string;
@@ -272,6 +273,84 @@ export function runTreeContractSuite(
       );
       await tree.rerender();
       assert.deepEqual(events, ["a"]);
+    } finally {
+      await tree.cleanup();
+    }
+  });
+
+  test(`[TV-CT-7a] ${name}: failed validation keeps the rename input bound, then a valid Enter commits`, async () => {
+    const renames: [string, string][] = [];
+    const tree = await driver.mount({
+      items: ITEMS,
+      onRename: (id, value) => {
+        renames.push([id, value]);
+        return true;
+      },
+      validateName: (value) => (value === "bad" ? "Name is not allowed" : null),
+    });
+    try {
+      assert.equal(tree.controller.startRename("a"), true);
+      await tree.rerender();
+      const input = tree.container.querySelector<HTMLInputElement>(
+        '[data-slot="tree-item-rename-input"]',
+      );
+      assert.ok(input);
+      input.value = "bad";
+      key(input, "Enter");
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      await tree.rerender();
+
+      assert.equal(tree.controller.getRenamingId(), "a");
+      assert.equal(input.isConnected, true);
+      assert.equal(attr(input, "aria-invalid"), "true");
+      assert.ok(attr(input, "aria-describedby"));
+      assert.equal(document.activeElement, input);
+      assert.deepEqual(renames, []);
+
+      input.value = "Valid name";
+      key(input, "Enter");
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      await tree.rerender();
+
+      assert.deepEqual(renames, [["a", "Valid name"]]);
+      assert.equal(tree.controller.getRenamingId(), null);
+      assert.equal(document.activeElement, tree.getRow("a"));
+    } finally {
+      await tree.cleanup();
+    }
+  });
+
+  test(`[TV-CT-7c] ${name}: Enter and Escape both return focus to the owning row`, async () => {
+    const tree = await driver.mount({
+      items: ITEMS,
+      onRename: () => true,
+    });
+    try {
+      assert.equal(tree.controller.startRename("a"), true);
+      await tree.rerender();
+      const input = tree.container.querySelector<HTMLInputElement>(
+        '[data-slot="tree-item-rename-input"]',
+      );
+      assert.ok(input);
+      input.value = "Commit focus";
+      key(input, "Enter");
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      await tree.rerender();
+      assert.equal(document.activeElement, tree.getRow("a"));
+
+      assert.equal(tree.controller.startRename("b"), true);
+      await tree.rerender();
+      const escaped = tree.container.querySelector<HTMLInputElement>(
+        '[data-slot="tree-item-rename-input"]',
+      );
+      assert.ok(escaped);
+      document.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+      );
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      await tree.rerender();
+      assert.equal(tree.controller.getRenamingId(), null);
+      assert.equal(document.activeElement, tree.getRow("b"));
     } finally {
       await tree.cleanup();
     }

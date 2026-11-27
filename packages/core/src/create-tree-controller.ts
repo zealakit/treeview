@@ -731,9 +731,28 @@ export function createTreeController<T>(
         store.setFocused(plan.snapshot.focused);
       cutIds = new Set(plan.snapshot.cut);
       if (lazy !== null) {
-        for (const id of plan.pendingExpanded) {
-          await lazy.revealNode(id);
-        }
+        const targets = plan.snapshot.expanded.filter((id) => {
+          const node = model.nodes.get(id);
+          return node !== undefined && node.children === null;
+        });
+        const limit = Math.max(1, options.loadConcurrency ?? 4);
+        const queue = [...targets];
+        await new Promise<void>((resolve) => {
+          let active = 0;
+          const pump = (): void => {
+            while (active < limit && queue.length > 0) {
+              const id = queue.shift();
+              if (id === undefined) break;
+              active += 1;
+              void lazy.load(id).finally(() => {
+                active -= 1;
+                pump();
+              });
+            }
+            if (active === 0 && queue.length === 0) resolve();
+          };
+          pump();
+        });
       }
       store.refresh();
       return plan;

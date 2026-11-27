@@ -64,6 +64,9 @@ runTreeContractSuite("vue", {
               ...(options.defaultExpanded === undefined
                 ? {}
                 : { defaultExpanded: options.defaultExpanded }),
+              ...(options.validateName === undefined
+                ? {}
+                : { validateName: options.validateName }),
               ...(options.onRename === undefined
                 ? {}
                 : {
