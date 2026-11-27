@@ -1,0 +1,351 @@
+import {
+  Children,
+  cloneElement,
+  createContext,
+  createElement,
+  isValidElement,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useSyncExternalStore,
+} from "react";
+import type { ReactElement, ReactNode } from "react";
+import {
+  attachRenameInput,
+  escapeTreeKey,
+  getRowAriaProps,
+  getRowDomId,
+} from "@zealakit/treeview-core";
+import type { TreeRow } from "@zealakit/treeview-core";
+import { TreeContext, useTreeContext } from "./tree-context.js";
+
+type AnyProps = Record<string, unknown>;
+
+const RowContext = createContext<TreeRow<unknown> | null>(null);
+
+function useRow<T>(): TreeRow<T> {
+  const row = useContext(RowContext);
+  if (row === null)
+    throw new Error("TreeView: this part must be inside <TreeItem>.");
+  return row as TreeRow<T>;
+}
+
+function mergeProps(base: AnyProps, extra: AnyProps): AnyProps {
+  const merged: AnyProps = { ...base, ...extra };
+  const baseClass = base.className;
+  const extraClass = extra.className;
+  if (typeof baseClass === "string" || typeof extraClass === "string") {
+    merged.className = [baseClass, extraClass].filter(Boolean).join(" ");
+  }
+  for (const handler of ["onClick", "onKeyDown", "onDoubleClick"]) {
+    const own = base[handler];
+    const user = extra[handler];
+    if (typeof own === "function" && typeof user === "function") {
+      merged[handler] = (event: unknown) => {
+        (user as (event: unknown) => void)(event);
+        const prevented =
+          typeof event === "object" &&
+          event !== null &&
+          (event as { defaultPrevented?: boolean }).defaultPrevented === true;
+        if (!prevented) (own as (event: unknown) => void)(event);
+      };
+    }
+  }
+  const ref = base.ref;
+  if (typeof extra.ref === "function" && typeof ref === "function") {
+    merged.ref = (node: unknown) => {
+      (ref as (node: unknown) => void)(node);
+      (extra.ref as (node: unknown) => void)(node);
+    };
+  }
+  return merged;
+}
+
+function renderElement(
+  tag: string,
+  props: AnyProps,
+  children: ReactNode,
+  asChild: boolean,
+): ReactElement {
+  if (asChild) {
+    const child = Children.only(children);
+    if (!isValidElement(child)) {
+      throw new Error("TreeView: asChild needs exactly one React element.");
+    }
+    return cloneElement(
+      child as ReactElement<AnyProps>,
+      mergeProps(props, (child.props ?? {}) as AnyProps),
+    );
+  }
+  return createElement(tag, props, children);
+}
+
+function rowProps<T>(
+  row: TreeRow<T>,
+  controller: ReturnType<typeof useTreeContext<T>>["controller"],
+  treeId: string,
+): AnyProps {
+  const labelId = `${treeId}-l-${escapeTreeKey(row.id)}`;
+  const aria = getRowAriaProps(
+    row,
+    {
+      selectionMode: controller.selectionMode,
+      checkable: controller.checkable,
+    },
+    treeId,
+    labelId,
+  );
+  return {
+    ...aria,
+    "data-slot": "tree-item",
+    "data-level": row.level,
+    "data-state": row.hasChildren
+      ? row.expanded
+        ? "open"
+        : "closed"
+      : undefined,
+    "data-leaf": row.hasChildren ? "false" : "true",
+    "data-selected": row.selected ? "true" : "false",
+    "data-checked": controller.checkable ? row.checked : undefined,
+    "data-disabled": row.disabled ? "true" : undefined,
+    "data-focused": row.focused ? "true" : "false",
+    "data-loading": row.loadState === "loading" ? "true" : undefined,
+    "data-error": row.loadState === "error" ? "true" : undefined,
+    "data-cut": row.cut ? "true" : undefined,
+    "data-pending": row.pending ? "true" : undefined,
+    style: { "--tree-level": row.level },
+  };
+}
+
+export type TreeItemProps<T> = {
+  readonly row: TreeRow<T>;
+  readonly children?: ReactNode;
+  readonly asChild?: boolean;
+};
+
+export function TreeItem<T>(props: TreeItemProps<T>): ReactElement {
+  const { controller, treeId, renderRow, registerRow } = useTreeContext<T>();
+  const { row } = props;
+  const ref = useCallback(
+    (node: HTMLElement | null) => registerRow(row.id, node),
+    [registerRow, row.id],
+  );
+  const children: ReactNode[] = [];
+  if (props.children !== undefined) children.push(props.children);
+  if (row.expanded && row.hasChildren) {
+    const node = controller.model.nodes.get(row.id);
+    const childIds = node?.children ?? [];
+    const rows = childIds.map((id) => controller.getRow(id));
+    children.push(
+      createElement(
+        TreeGroup,
+        { key: "group" },
+        rows.map((child) => (child === null ? null : renderRow(child))),
+      ),
+    );
+  }
+  const element = renderElement(
+    "div",
+    { ...rowProps(row, controller, treeId), ref, "data-slot": "tree-item" },
+    props.asChild === true ? props.children : children,
+    props.asChild === true,
+  );
+  return createElement(RowContext.Provider, { value: row }, element);
+}
+
+export function TreeGroup(props: {
+  readonly children?: ReactNode;
+}): ReactElement {
+  return createElement(
+    "div",
+    { role: "group", "data-slot": "tree-group" },
+    props.children,
+  );
+}
+
+export function TreeItemIndent(props: {
+  readonly asChild?: boolean;
+}): ReactElement {
+  return renderElement(
+    "span",
+    { "data-slot": "tree-item-indent", "aria-hidden": "true" },
+    null,
+    props.asChild === true,
+  );
+}
+
+export function TreeItemToggle(props: {
+  readonly asChild?: boolean;
+  readonly children?: ReactNode;
+}): ReactElement {
+  const row = useRow();
+  return renderElement(
+    "span",
+    {
+      "data-slot": "tree-item-toggle",
+      "aria-hidden": "true",
+      tabIndex: -1,
+      "data-leaf": row.hasChildren ? "false" : "true",
+    },
+    props.children ?? (row.hasChildren ? (row.expanded ? "▾" : "▸") : ""),
+    props.asChild === true,
+  );
+}
+
+export function TreeItemCheckbox(props: {
+  readonly asChild?: boolean;
+  readonly children?: ReactNode;
+}): ReactElement {
+  const row = useRow();
+  return renderElement(
+    "span",
+    {
+      "data-slot": "tree-item-checkbox",
+      "aria-hidden": "true",
+      "data-state": row.checked,
+    },
+    props.children ??
+      (row.checked === "checked"
+        ? "☑"
+        : row.checked === "indeterminate"
+          ? "◪"
+          : "☐"),
+    props.asChild === true,
+  );
+}
+
+export function TreeItemLabel(props: {
+  readonly asChild?: boolean;
+  readonly children?: ReactNode;
+}): ReactElement {
+  const row = useRow();
+  const { treeId } = useTreeContext();
+  return renderElement(
+    "span",
+    {
+      "data-slot": "tree-item-label",
+      id: `${treeId}-l-${escapeTreeKey(row.id)}`,
+    },
+    props.children,
+    props.asChild === true,
+  );
+}
+
+export function TreeItemStatus(props: {
+  readonly asChild?: boolean;
+  readonly children?: ReactNode;
+}): ReactElement {
+  const row = useRow();
+  const state =
+    row.loadState === "loading"
+      ? "loading"
+      : row.loadState === "error"
+        ? "error"
+        : undefined;
+  return renderElement(
+    "span",
+    { "data-slot": "tree-item-status", "data-state": state },
+    props.children,
+    props.asChild === true,
+  );
+}
+
+export function TreeItemRenameInput(props: {
+  readonly asChild?: boolean;
+}): ReactElement {
+  const row = useRow();
+  const { controller, treeId } = useTreeContext();
+  const ref = useRef<HTMLInputElement | null>(null);
+  useEffect(() => {
+    const input = ref.current;
+    if (input === null) return undefined;
+    return attachRenameInput(input, { controller });
+  }, [controller]);
+  const error = controller.getRenameError();
+  return renderElement(
+    "input",
+    {
+      ref,
+      type: "text",
+      defaultValue: controller.getText(row.id),
+      "data-slot": "tree-item-rename-input",
+      "aria-invalid": error === null ? undefined : "true",
+      "aria-describedby":
+        error === null ? undefined : `${getRowDomId(treeId, row.id)}-error`,
+    },
+    null,
+    props.asChild === true,
+  );
+}
+
+export function TreeItemRenameError(props: {
+  readonly asChild?: boolean;
+  readonly children?: ReactNode;
+}): ReactElement {
+  const row = useRow();
+  const { controller, treeId } = useTreeContext();
+  return renderElement(
+    "span",
+    {
+      "data-slot": "tree-item-rename-error",
+      id: `${getRowDomId(treeId, row.id)}-error`,
+    },
+    props.children ?? controller.getRenameError(),
+    props.asChild === true,
+  );
+}
+
+export function TreeItemAction(props: {
+  readonly asChild?: boolean;
+  readonly children?: ReactNode;
+  readonly onClick?: (event: unknown) => void;
+}): ReactElement {
+  return renderElement(
+    "button",
+    {
+      type: "button",
+      tabIndex: -1,
+      "data-slot": "tree-item-action",
+      onClick: props.onClick ?? (() => undefined),
+    },
+    props.children,
+    props.asChild === true,
+  );
+}
+
+export function TreeEmpty(props: {
+  readonly asChild?: boolean;
+  readonly children?: ReactNode;
+}): ReactElement {
+  const { controller } = useTreeContext();
+  if (controller.getRowCount() > 0)
+    return createElement("span", { hidden: true });
+  return renderElement(
+    "div",
+    { "data-slot": "tree-empty" },
+    props.children,
+    props.asChild === true,
+  );
+}
+
+export function TreeItems<T>(props: {
+  readonly children: (row: TreeRow<T>) => ReactNode;
+}): ReactElement {
+  const context = useTreeContext<T>();
+  useSyncExternalStore(
+    context.controller.subscribe,
+    context.controller.getVersion,
+    context.controller.getVersion,
+  );
+  const value = { ...context, renderRow: props.children };
+  const roots = context.controller
+    .getVisibleIds()
+    .map((id) => context.controller.getRow(id))
+    .filter((row): row is TreeRow<T> => row !== null && row.level === 1);
+  return createElement(
+    TreeContext.Provider,
+    { value: value as never },
+    roots.map((row) => props.children(row)),
+  );
+}

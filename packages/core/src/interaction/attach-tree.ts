@@ -103,7 +103,17 @@ export function attachTreeInteractions<T>(
     }
   };
 
+  const onFocusIn = (event: FocusEvent): void => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const row = target.closest<HTMLElement>('[role="treeitem"]');
+    if (row === null || !treeElement.contains(row)) return;
+    const id = options.resolveId(row);
+    if (id !== null && controller.getFocusedId() !== id) controller.setFocused(id);
+  };
+
   treeElement.addEventListener("keydown", onKeyDown);
+  treeElement.addEventListener("focusin", onFocusIn);
   const pointerCleanup = attachPointer(treeElement, {
     controller,
     resolveId: options.resolveId,
@@ -120,7 +130,10 @@ export function attachTreeInteractions<T>(
       const focused = controller.getFocusedId();
       return focused === null ? -1 : controller.getIndexOf(focused);
     },
-    onActivate: () => undefined,
+    onActivate: (index) => {
+      const row = controller.getRowAt(index);
+      if (row !== null) controller.setFocused(row.id);
+    },
   });
 
   const modalityCleanup = subscribeModality(() => applyFocusVisible());
@@ -147,6 +160,7 @@ export function attachTreeInteractions<T>(
     sync,
     destroy() {
       treeElement.removeEventListener("keydown", onKeyDown);
+      treeElement.removeEventListener("focusin", onFocusIn);
       pointerCleanup();
       modalityCleanup();
       typeahead.destroy();

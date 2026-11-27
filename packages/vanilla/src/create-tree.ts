@@ -98,6 +98,11 @@ export function createTree<T>(
 
   root.setAttribute("role", "tree");
   root.id = treeId;
+  if (controller.selectionMode === "multiple") {
+    root.setAttribute("aria-multiselectable", "true");
+  } else {
+    root.removeAttribute("aria-multiselectable");
+  }
   if (
     !root.hasAttribute("aria-label") &&
     !root.hasAttribute("aria-labelledby")

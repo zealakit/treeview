@@ -1,0 +1,121 @@
+import { useCallback, useEffect, useMemo, useRef, createElement } from "react";
+import type { ReactElement, ReactNode } from "react";
+import {
+  attachContextMenu,
+  attachTreeInteractions,
+  getTreeAriaProps,
+} from "@zealakit/treeview-core";
+import type {
+  TreeContextMenuEvent,
+  TreeController,
+  TreeKey,
+  TreeOptions,
+  TreeRow,
+} from "@zealakit/treeview-core";
+import { TreeContext } from "./tree-context.js";
+import type { TreeContextValue } from "./tree-context.js";
+import { useTree } from "./use-tree.js";
+
+export type TreeProps<T> = TreeOptions<T> & {
+  readonly children?: ReactNode;
+  readonly className?: string;
+  readonly onController?: ((controller: TreeController<T>) => void) | undefined;
+  readonly onContextMenu?: ((event: TreeContextMenuEvent) => void) | undefined;
+  readonly renderRow: (row: TreeRow<T>) => ReactNode;
+};
+
+/** Root provider: creates the controller, the tree element and the interaction layer. */
+export function Tree<T>(props: TreeProps<T>): ReactElement {
+  const { controller, treeId } = useTree(props);
+  const elementRef = useRef<HTMLDivElement | null>(null);
+  const rows = useRef(new Map<TreeKey, HTMLElement>());
+
+  const registerRow = useCallback(
+    (id: TreeKey, element: HTMLElement | null) => {
+      if (element === null) rows.current.delete(id);
+      else rows.current.set(id, element);
+    },
+    [],
+  );
+  const getRowElement = useCallback(
+    (id: TreeKey) => rows.current.get(id) ?? null,
+    [],
+  );
+
+  const resolveId = useCallback((row: HTMLElement): TreeKey | null => {
+    for (const [id, element] of rows.current) {
+      if (element === row) return id;
+    }
+    return null;
+  }, []);
+
+  useEffect(() => {
+    props.onController?.(controller);
+  }, [controller, props.onController]);
+
+  useEffect(() => {
+    const element = elementRef.current;
+    if (element === null) return undefined;
+    if (
+      !element.hasAttribute("aria-label") &&
+      !element.hasAttribute("aria-labelledby")
+    ) {
+      console.warn(
+        "TreeView: give the tree an aria-label or aria-labelledby so it has an accessible name.",
+      );
+    }
+    const handle = attachTreeInteractions(element, {
+      controller,
+      getRowElement,
+      resolveId,
+    });
+    handle.sync();
+    const menu =
+      props.onContextMenu === undefined
+        ? () => undefined
+        : attachContextMenu(element, {
+            controller,
+            getRowElement,
+            resolveId,
+            onContextMenu: props.onContextMenu,
+          });
+    return () => {
+      menu();
+      handle.destroy();
+    };
+  }, [controller, getRowElement, resolveId, props.onContextMenu]);
+
+  const value = useMemo<TreeContextValue<T>>(
+    () => ({
+      controller,
+      treeId,
+      renderRow: props.renderRow,
+      registerRow,
+      getRowElement,
+    }),
+    [controller, treeId, props.renderRow, registerRow, getRowElement],
+  );
+
+  const treeAria = getTreeAriaProps({
+    treeId,
+    selectionMode: controller.selectionMode,
+    checkable: controller.checkable,
+  });
+
+  return createElement(
+    TreeContext.Provider,
+    { value: value as never },
+    createElement(
+      "div",
+      {
+        ref: elementRef,
+        role: "tree",
+        id: treeId,
+        "aria-multiselectable": treeAria["aria-multiselectable"],
+        className: props.className,
+        "data-slot": "tree",
+      },
+      props.children,
+    ),
+  );
+}
