@@ -187,6 +187,22 @@ export function TreeGroup(props: {
   );
 }
 
+export function TreeItemDragHandle(props: {
+  readonly asChild?: boolean;
+  readonly children?: ReactNode;
+}): ReactElement {
+  return renderElement(
+    "span",
+    {
+      "data-slot": "tree-item-drag-handle",
+      "data-zealakit-gesture-handle": "treeview",
+      "aria-hidden": "true",
+    },
+    props.children ?? "⠿",
+    props.asChild === true,
+  );
+}
+
 export function TreeItemIndent(props: {
   readonly asChild?: boolean;
 }): ReactElement {

@@ -17,6 +17,7 @@ runTreeContractSuite("vanilla", {
       getChildren: (item) =>
         item.lazy === true ? null : (item.children ?? []),
       isDisabled: (item) => item.disabled === true,
+      draggable: options.draggable,
       checkable: options.checkable === true ? true : undefined,
       selectionMode: options.selectionMode,
       defaultExpanded: options.defaultExpanded,

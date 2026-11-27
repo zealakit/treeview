@@ -237,6 +237,24 @@ export const TreeItem = defineComponent({
   },
 });
 
+export const TreeItemDragHandle = defineComponent({
+  name: "TreeItemDragHandle",
+  props: { asChild: { type: Boolean, default: false } },
+  setup(props, { slots }) {
+    return () =>
+      renderElement(
+        "span",
+        {
+          "data-slot": "tree-item-drag-handle",
+          "data-zealakit-gesture-handle": "treeview",
+          "aria-hidden": "true",
+        },
+        slots.default?.() ?? "⠿",
+        props.asChild,
+      );
+  },
+});
+
 export const TreeItemIndent = defineComponent({
   name: "TreeItemIndent",
   props: { asChild: { type: Boolean, default: false } },

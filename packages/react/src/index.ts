@@ -6,6 +6,7 @@ export { TreeContext, useTreeContext } from "./tree-context.js";
 export type { TreeContextValue } from "./tree-context.js";
 export {
   TreeItem,
+  TreeItemDragHandle,
   TreeGroup,
   TreeItems,
   TreeItemIndent,
@@ -24,6 +25,9 @@ export type {
   CheckStrategy,
   SelectionMode,
   TreeController,
+  TreeDragConfig,
+  TreeDragHandle,
+  TreeDropPreview,
   TreeKey,
   TreeMessages,
   TreeOptions,

@@ -1,6 +1,7 @@
 import type { Snippet } from "svelte";
 import type {
   TreeContextMenuEvent,
+  TreeDragConfig,
   TreeController,
   TreeOptions,
   TreeRow,
@@ -13,6 +14,7 @@ export type TreeProps<T> = TreeOptions<T> & {
   readonly children?: Snippet | undefined;
   readonly onController?: ((controller: TreeController<T>) => void) | undefined;
   readonly onContextMenu?: ((event: TreeContextMenuEvent) => void) | undefined;
+  readonly draggable?: boolean | TreeDragConfig | undefined;
   readonly "aria-label"?: string | undefined;
   readonly "aria-labelledby"?: string | undefined;
 };
@@ -41,3 +43,9 @@ export type TreeItemActionProps = TreePartProps & {
 
 /** Props of `<TreeEmpty>`; `children` only render when there are no rows. */
 export type TreeEmptyProps = TreePartProps;
+
+export type {
+  TreeDragConfig,
+  TreeDragHandle,
+  TreeDropPreview,
+} from "@zealakit/treeview-core";

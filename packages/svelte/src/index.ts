@@ -8,6 +8,9 @@ export {
 } from "./tree-context.js";
 export type { RowContextValue, TreeContextValue } from "./tree-context.js";
 export type {
+  TreeDragConfig,
+  TreeDragHandle,
+  TreeDropPreview,
   TreeEmptyProps,
   TreeItemActionProps,
   TreeItemProps,
@@ -19,6 +22,7 @@ export { default as Tree } from "./parts/Tree.svelte";
 export { default as TreeItems } from "./parts/TreeItems.svelte";
 export { default as TreeItem } from "./parts/TreeItem.svelte";
 export { default as TreeGroup } from "./parts/TreeGroup.svelte";
+export { default as TreeItemDragHandle } from "./parts/TreeItemDragHandle.svelte";
 export { default as TreeItemIndent } from "./parts/TreeItemIndent.svelte";
 export { default as TreeItemToggle } from "./parts/TreeItemToggle.svelte";
 export { default as TreeItemCheckbox } from "./parts/TreeItemCheckbox.svelte";

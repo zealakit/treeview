@@ -2,6 +2,7 @@ import { announce as engineAnnounce, createId } from "@zealakit/ui-engine";
 import {
   attachContextMenu,
   attachRenameInput,
+  attachTreeDrag,
   attachTreeInteractions,
   attachTreeRegion,
   createTreeController,
@@ -11,6 +12,7 @@ import {
 } from "@zealakit/treeview-core";
 import type {
   TreeContextMenuEvent,
+  TreeDragConfig,
   TreeController,
   TreeKey,
   TreeOptions,
@@ -25,7 +27,8 @@ export type VanillaPartName =
   | "status"
   | "action"
   | "rename-input"
-  | "rename-error";
+  | "rename-error"
+  | "drag-handle";
 
 export type VanillaRowContext = {
   readonly part: (name: VanillaPartName, element: HTMLElement) => void;
@@ -39,6 +42,7 @@ export type VanillaTreeOptions<T> = TreeOptions<T> & {
     ctx: VanillaRowContext,
   ) => void;
   readonly renderEmpty?: ((element: HTMLElement) => void) | undefined;
+  readonly draggable?: boolean | TreeDragConfig | undefined;
 };
 
 export type VanillaTreeHandle<T> = {
@@ -63,6 +67,7 @@ const SLOTS: Record<VanillaPartName, string> = {
   action: "tree-item-action",
   "rename-input": "tree-item-rename-input",
   "rename-error": "tree-item-rename-error",
+  "drag-handle": "tree-item-drag-handle",
 };
 
 type RowEntry<T> = {
@@ -135,6 +140,10 @@ export function createTree<T>(
           });
         }
         if (name === "label") element.id = labelId;
+        if (name === "drag-handle") {
+          element.setAttribute("data-zealakit-gesture-handle", "treeview");
+          element.setAttribute("aria-hidden", "true");
+        }
       },
     };
     options.renderRow(row, contentEl, ctx);
@@ -381,6 +390,30 @@ export function createTree<T>(
     getRowElement: (id) => rowElements.get(id)?.el ?? null,
     resolveId: (row) => elementToId.get(row) ?? null,
   });
+  const dragConfig =
+    options.draggable === true
+      ? undefined
+      : typeof options.draggable === "object"
+        ? options.draggable
+        : undefined;
+  const dragCleanup =
+    options.draggable === undefined || options.draggable === false
+      ? null
+      : attachTreeDrag(root, {
+          controller,
+          getRowElement: (id) => rowElements.get(id)?.el ?? null,
+          resolveId: (row) => elementToId.get(row) ?? null,
+          ...(dragConfig === undefined ? {} : { config: dragConfig }),
+          getDir: () =>
+            controller.dir === "rtl"
+              ? "rtl"
+              : controller.dir === "ltr"
+                ? "ltr"
+                : getComputedStyle(root).direction === "rtl"
+                  ? "rtl"
+                  : "ltr",
+        });
+
   const contextMenuCleanup =
     options.onContextMenu === undefined
       ? () => undefined
@@ -433,6 +466,7 @@ export function createTree<T>(
       interactions.destroy();
       contextMenuCleanup();
       regionCleanup();
+      dragCleanup?.destroy();
       for (const cleanup of renameCleanups.values()) cleanup();
       renameCleanups.clear();
       for (const entry of rowElements.values()) entry.el.remove();

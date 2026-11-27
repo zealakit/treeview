@@ -17,6 +17,7 @@ export type ContractMountOptions = {
   readonly checkable?: boolean;
   readonly onRename?: (id: string, name: string) => boolean;
   readonly validateName?: (name: string) => string | null;
+  readonly draggable?: boolean;
   readonly loadChildren?: (id: string) => Promise<readonly ContractItem[]>;
   readonly onContextMenu?: (event: {
     id: string;
@@ -227,6 +228,86 @@ export function runTreeContractSuite(
       assert.equal(root.tabIndex, 0);
       assert.ok(tree.container.querySelector('[data-slot="tree-empty"]'));
     } finally {
+      await tree.cleanup();
+    }
+  });
+
+  test(`[TV-CT-12] ${name}: pointer drag moves a row and an invalid drop is rejected`, async () => {
+    const tree = await driver.mount({
+      items: ITEMS,
+      defaultExpanded: ["a", "b"],
+      draggable: true,
+    });
+    const originalElementFromPoint = document.elementFromPoint;
+    try {
+      document.elementFromPoint = () => null;
+      const a1 = tree.getRow("a1");
+      const b = tree.getRow("b");
+      const a = tree.getRow("a");
+      assert.ok(a1 && b && a);
+      const contentOf = (row: HTMLElement) =>
+        row.querySelector<HTMLElement>('[data-slot="tree-item-row"]') ?? row;
+      const rect = (top: number) =>
+        ({ x: 0, y: top, left: 0, top, width: 120, height: 20 }) as DOMRect;
+      contentOf(a1).getBoundingClientRect = () => rect(0);
+      contentOf(b).getBoundingClientRect = () => rect(40);
+      contentOf(a).getBoundingClientRect = () => rect(0);
+
+      const pointer = (
+        type: string,
+        target: EventTarget,
+        x: number,
+        y: number,
+      ): void => {
+        target.dispatchEvent(
+          new PointerEvent(type, {
+            bubbles: true,
+            cancelable: true,
+            clientX: x,
+            clientY: y,
+            pointerId: 1,
+            pointerType: "mouse",
+            isPrimary: true,
+            button: 0,
+          }),
+        );
+      };
+
+      pointer("pointerdown", contentOf(a1), 10, 10);
+      pointer("pointermove", document, 50, 50);
+      await new Promise((resolve) => setTimeout(resolve, 40));
+      assert.equal(b.getAttribute("data-drop-position"), "inside");
+      pointer("pointerup", document, 50, 50);
+      await new Promise((resolve) => setTimeout(resolve, 40));
+      await tree.rerender();
+      assert.equal(tree.controller.getParentId("a1"), "b");
+
+      const a2 = tree.getRow("a2");
+      assert.ok(a2);
+      contentOf(a).getBoundingClientRect = () => rect(0);
+      contentOf(a2).getBoundingClientRect = () => rect(40);
+      pointer("pointerdown", contentOf(a), 10, 10);
+      pointer("pointermove", document, 50, 50);
+      await new Promise((resolve) => setTimeout(resolve, 40));
+      assert.equal(a2.getAttribute("data-drop-valid"), "false");
+      pointer("pointerup", document, 50, 50);
+      await new Promise((resolve) => setTimeout(resolve, 40));
+      assert.equal(tree.controller.getParentId("a"), null);
+
+      const moved = tree.getRow("a1");
+      assert.ok(moved);
+      contentOf(moved).getBoundingClientRect = () => rect(0);
+      pointer("pointerdown", contentOf(moved), 10, 10);
+      pointer("pointermove", document, 50, 50);
+      await new Promise((resolve) => setTimeout(resolve, 40));
+      document.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+      );
+      await new Promise((resolve) => setTimeout(resolve, 40));
+      assert.equal(moved.getAttribute("data-dragging"), null);
+      assert.equal(tree.controller.getParentId("a1"), "b");
+    } finally {
+      document.elementFromPoint = originalElementFromPoint;
       await tree.cleanup();
     }
   });

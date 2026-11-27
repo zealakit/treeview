@@ -1,6 +1,7 @@
 <script lang="ts" generics="T">
   import {
     attachContextMenu,
+    attachTreeDrag,
     attachTreeInteractions,
     getTreeAriaProps,
   } from "@zealakit/treeview-core";
@@ -22,6 +23,7 @@
     treeId: treeIdProp,
     onController,
     onContextMenu,
+    draggable,
     "aria-label": ariaLabel,
     "aria-labelledby": ariaLabelledby,
     expanded = $bindable(undefined),
@@ -135,6 +137,23 @@
     });
     interactions = handle;
     handle.sync();
+    const drag =
+      draggable === undefined || draggable === false
+        ? null
+        : attachTreeDrag(element, {
+            controller: tree.controller,
+            getRowElement,
+            resolveId,
+            ...(draggable === true ? {} : { config: draggable }),
+            getDir: () =>
+              tree.controller.dir === "rtl"
+                ? "rtl"
+                : tree.controller.dir === "ltr"
+                  ? "ltr"
+                  : getComputedStyle(element).direction === "rtl"
+                    ? "rtl"
+                    : "ltr",
+          });
     const menu =
       onContextMenu === undefined
         ? () => undefined
@@ -145,6 +164,7 @@
             onContextMenu,
           });
     return () => {
+      drag?.destroy();
       menu();
       handle.destroy();
       interactions = null;

@@ -3,12 +3,14 @@ import { useCallback, useEffect, useMemo, useRef, createElement } from "react";
 import type { ReactElement, ReactNode } from "react";
 import {
   attachContextMenu,
+  attachTreeDrag,
   attachTreeInteractions,
   getTreeAriaProps,
 } from "@zealakit/treeview-core";
 import type {
   TreeContextMenuEvent,
   TreeController,
+  TreeDragConfig,
   TreeKey,
   TreeOptions,
   TreeRow,
@@ -22,13 +24,14 @@ export type TreeProps<T> = TreeOptions<T> & {
   readonly className?: string;
   readonly onController?: ((controller: TreeController<T>) => void) | undefined;
   readonly onContextMenu?: ((event: TreeContextMenuEvent) => void) | undefined;
+  readonly draggable?: boolean | TreeDragConfig | undefined;
   readonly renderRow: (row: TreeRow<T>) => ReactNode;
 };
 
 /** Root provider: creates the controller, the tree element and the interaction layer. */
 export function Tree<T>(props: TreeProps<T>): ReactElement {
   const { controller, treeId } = useTree(props);
-  const { onController, onContextMenu } = props;
+  const { onController, onContextMenu, draggable } = props;
   const elementRef = useRef<HTMLDivElement | null>(null);
   const rows = useRef(new Map<TreeKey, HTMLElement>());
 
@@ -72,6 +75,23 @@ export function Tree<T>(props: TreeProps<T>): ReactElement {
       resolveId,
     });
     handle.sync();
+    const drag =
+      draggable === undefined || draggable === false
+        ? null
+        : attachTreeDrag(element, {
+            controller,
+            getRowElement,
+            resolveId,
+            ...(draggable === true ? {} : { config: draggable }),
+            getDir: () =>
+              controller.dir === "rtl"
+                ? "rtl"
+                : controller.dir === "ltr"
+                  ? "ltr"
+                  : getComputedStyle(element).direction === "rtl"
+                    ? "rtl"
+                    : "ltr",
+          });
     const menu =
       onContextMenu === undefined
         ? () => undefined
@@ -82,10 +102,11 @@ export function Tree<T>(props: TreeProps<T>): ReactElement {
             onContextMenu,
           });
     return () => {
+      drag?.destroy();
       menu();
       handle.destroy();
     };
-  }, [controller, getRowElement, resolveId, onContextMenu]);
+  }, [controller, getRowElement, resolveId, onContextMenu, draggable]);
 
   const value = useMemo<TreeContextValue<T>>(
     () => ({

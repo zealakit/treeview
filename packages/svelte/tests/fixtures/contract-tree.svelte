@@ -24,6 +24,7 @@
     defaultExpanded?: readonly string[];
     selectionMode?: "none" | "single" | "multiple";
     checkable?: boolean;
+    draggable?: boolean;
     onRename?: (id: string, name: string) => boolean;
     validateName?: (name: string) => string | null;
     loadChildren?: (id: string) => Promise<readonly Item[]>;
@@ -39,6 +40,7 @@
     defaultExpanded,
     selectionMode,
     checkable,
+    draggable,
     onRename,
     validateName,
     loadChildren,
@@ -57,6 +59,7 @@
   checkable={checkable === true ? true : undefined}
   {selectionMode}
   {defaultExpanded}
+  {draggable}
   {onRename}
   {validateName}
   {onContextMenu}

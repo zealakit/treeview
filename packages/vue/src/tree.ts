@@ -11,12 +11,14 @@ import {
 import type { PropType } from "vue";
 import {
   attachContextMenu,
+  attachTreeDrag,
   attachTreeInteractions,
   getTreeAriaProps,
 } from "@zealakit/treeview-core";
 import type {
   TreeContextMenuEvent,
   TreeController,
+  TreeDragConfig,
   TreeInteractionHandle,
   TreeKey,
   TreeOptions,
@@ -137,6 +139,10 @@ const treeProps = {
     type: Function as PropType<(event: TreeContextMenuEvent) => void>,
     default: undefined,
   },
+  draggable: {
+    type: [Boolean, Object] as PropType<boolean | TreeDragConfig>,
+    default: undefined,
+  },
 };
 
 /**
@@ -185,6 +191,7 @@ export const Tree = defineComponent({
 
     let interactions: TreeInteractionHandle | null = null;
     let menuCleanup: (() => void) | null = null;
+    let dragCleanup: { destroy(): void } | null = null;
     let mounted = false;
 
     const attachMenu = (): void => {
@@ -221,6 +228,22 @@ export const Tree = defineComponent({
       });
       interactions.sync();
       attachMenu();
+      if (props.draggable !== undefined && props.draggable !== false) {
+        dragCleanup = attachTreeDrag(root, {
+          controller,
+          getRowElement,
+          resolveId,
+          ...(props.draggable === true ? {} : { config: props.draggable }),
+          getDir: () =>
+            controller.dir === "rtl"
+              ? "rtl"
+              : controller.dir === "ltr"
+                ? "ltr"
+                : getComputedStyle(root).direction === "rtl"
+                  ? "rtl"
+                  : "ltr",
+        });
+      }
       props.onController?.(controller);
     });
 
@@ -238,6 +261,8 @@ export const Tree = defineComponent({
       interactions = null;
       menuCleanup?.();
       menuCleanup = null;
+      dragCleanup?.destroy();
+      dragCleanup = null;
     });
 
     return () => {
@@ -265,6 +290,7 @@ export const Tree = defineComponent({
 });
 
 export type TreeProps<T = Item> = TreeOptions<T> & {
+  readonly draggable?: boolean | TreeDragConfig | undefined;
   readonly onController?: ((controller: TreeController<T>) => void) | undefined;
   readonly onContextMenu?: ((event: TreeContextMenuEvent) => void) | undefined;
 };

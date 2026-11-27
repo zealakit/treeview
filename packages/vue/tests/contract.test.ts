@@ -64,6 +64,9 @@ runTreeContractSuite("vue", {
               ...(options.defaultExpanded === undefined
                 ? {}
                 : { defaultExpanded: options.defaultExpanded }),
+              ...(options.draggable === undefined
+                ? {}
+                : { draggable: options.draggable }),
               ...(options.validateName === undefined
                 ? {}
                 : { validateName: options.validateName }),
