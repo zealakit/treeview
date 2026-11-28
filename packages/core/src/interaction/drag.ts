@@ -200,7 +200,21 @@ export function attachTreeDrag<T>(
           const id = options.resolveId(row);
           if (id !== null) return { id, row, content: rowContentOf(row) };
         }
+        if (!treeElement.contains(found)) {
+          return null;
+        }
       }
+    }
+    const treeRect = treeElement.getBoundingClientRect();
+    if (
+      treeRect.width > 0 &&
+      treeRect.height > 0 &&
+      (x < treeRect.left ||
+        x > treeRect.right ||
+        y < treeRect.top ||
+        y > treeRect.bottom)
+    ) {
+      return null;
     }
     for (const id of controller.getVisibleIds()) {
       const row = options.getRowElement(id);
