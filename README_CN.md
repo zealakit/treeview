@@ -2,6 +2,8 @@
 
 [English](https://github.com/zealakit/treeview/blob/main/README.md) | [Tiếng Việt](https://github.com/zealakit/treeview/blob/main/README_VI.md) | [中文](https://github.com/zealakit/treeview/blob/main/README_CN.md)
 
+![Zealakit TreeView cover](https://github.com/zealakit/treeview/blob/main/assets/images/treeview-cover.jpg?raw=true)
+
 面向 React、Vue、Svelte 和原生 JavaScript 的无障碍、零依赖 headless 树视图原语。当设计系统的树难以定制，或需要键盘导航、三态复选框、过滤、拖放和懒加载而不想引入完整 UI 套件时使用它。
 
 - 一个与框架无关的核心：模型、扁平化、选择、检查、拖放规则、过滤、虚拟化。

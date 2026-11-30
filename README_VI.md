@@ -2,6 +2,8 @@
 
 [English](https://github.com/zealakit/treeview/blob/main/README.md) | [Tiếng Việt](https://github.com/zealakit/treeview/blob/main/README_VI.md) | [中文](https://github.com/zealakit/treeview/blob/main/README_CN.md)
 
+![Zealakit TreeView cover](https://github.com/zealakit/treeview/blob/main/assets/images/treeview-cover.jpg?raw=true)
+
 Bộ primitive tree view headless, không phụ thuộc runtime, dành cho React, Vue, Svelte và JavaScript thuần. Dùng khi cây trong design system khó tùy biến, hoặc khi cần điều hướng bàn phím, checkbox ba trạng thái, lọc, kéo thả và lazy loading mà không cần cả một UI kit.
 
 - Một core không phụ thuộc framework: model, flatten, chọn, check, quy tắc kéo thả, lọc, virtualize.

@@ -2,6 +2,8 @@
 
 [English](https://github.com/zealakit/treeview/blob/main/README.md) | [Tiếng Việt](https://github.com/zealakit/treeview/blob/main/README_VI.md) | [中文](https://github.com/zealakit/treeview/blob/main/README_CN.md)
 
+![Zealakit TreeView cover](https://github.com/zealakit/treeview/blob/main/assets/images/treeview-cover.jpg?raw=true)
+
 Accessible, zero-dependency headless tree view primitives for React, Vue, Svelte and vanilla JavaScript. Use it when your design system's tree is hard to restyle, or when you need keyboard navigation, tri-state checks, filtering, drag and drop and lazy loading without a full UI kit.
 
 - One framework-free core: model, flattening, selection, checks, drag rules, filters, virtualization.
