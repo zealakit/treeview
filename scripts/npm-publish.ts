@@ -304,8 +304,17 @@ function previewPackage(pkg: PackageConfig): void {
   runInherited("npm", ["pack", "--dry-run"], pkg.packageDir);
 }
 
+function publishTagFor(version: string): "next" | "latest" {
+  return version.includes("-") ? "next" : "latest";
+}
+
 function publishPackage(pkg: PackageConfig): void {
-  runInherited("npm", ["publish", "--access", "public"], pkg.packageDir);
+  const version = pkg.manifest.version as string;
+  runInherited(
+    "npm",
+    ["publish", "--access", "public", "--tag", publishTagFor(version)],
+    pkg.packageDir,
+  );
 }
 
 function logStep(current: number, total: number, message: string): void {

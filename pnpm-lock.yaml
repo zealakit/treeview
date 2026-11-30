@@ -301,8 +301,8 @@ importers:
   packages/core:
     devDependencies:
       '@zealakit/ui-engine':
-        specifier: link:../../../ui-engine
-        version: link:../../../ui-engine
+        specifier: 1.0.0-beta.1
+        version: 1.0.0-beta.1
       happy-dom:
         specifier: ^21.0.4
         version: 21.0.4
@@ -322,8 +322,8 @@ importers:
         specifier: workspace:^
         version: link:../core
       '@zealakit/ui-engine':
-        specifier: link:../../../ui-engine
-        version: link:../../../ui-engine
+        specifier: 1.0.0-beta.1
+        version: 1.0.0-beta.1
       happy-dom:
         specifier: ^21.0.4
         version: 21.0.4
@@ -343,8 +343,8 @@ importers:
         specifier: workspace:^
         version: link:../core
       '@zealakit/ui-engine':
-        specifier: link:../../../ui-engine
-        version: link:../../../ui-engine
+        specifier: 1.0.0-beta.1
+        version: 1.0.0-beta.1
       happy-dom:
         specifier: ^21.0.4
         version: 21.0.4
@@ -361,8 +361,8 @@ importers:
         specifier: workspace:^
         version: link:../core
       '@zealakit/ui-engine':
-        specifier: link:../../../ui-engine
-        version: link:../../../ui-engine
+        specifier: 1.0.0-beta.1
+        version: 1.0.0-beta.1
       happy-dom:
         specifier: ^21.0.4
         version: 21.0.4
@@ -379,8 +379,8 @@ importers:
         specifier: workspace:^
         version: link:../core
       '@zealakit/ui-engine':
-        specifier: link:../../../ui-engine
-        version: link:../../../ui-engine
+        specifier: 1.0.0-beta.1
+        version: 1.0.0-beta.1
       happy-dom:
         specifier: ^21.0.4
         version: 21.0.4
@@ -1399,6 +1399,10 @@ packages:
     peerDependenciesMeta:
       '@vue/server-renderer':
         optional: true
+
+  '@zealakit/ui-engine@1.0.0-beta.1':
+    resolution: {integrity: sha512-kKLZBNOkpk6ikjDwsSP9eBTmINU/AjDZopuz0C66jlKdjWisCcVcRfL1UCrWQWK9dJ/Jup2/FiD5MUufB4f3ag==}
+    engines: {node: '>=20'}
 
   abbrev@5.0.0:
     resolution: {integrity: sha512-/XrFJgzQQQHpti1raDJC6m4ws6aNktmjBlhk8Fdlk7LwCEuDoieEJJY9OFHjfiFJFFRM2tK+Ky/IsfbbmlMu1w==}
@@ -2656,6 +2660,8 @@ snapshots:
       vue-component-type-helpers: 3.3.14
     optionalDependencies:
       '@vue/server-renderer': 3.5.46
+
+  '@zealakit/ui-engine@1.0.0-beta.1': {}
 
   abbrev@5.0.0: {}
 
