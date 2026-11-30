@@ -2,7 +2,7 @@
   "name": "treeview",
   "version": "1.0.0-beta.1",
   "private": true,
-  "description": "Accessible, zero-dependency headless tree view primitives for React, Vue, Svelte and vanilla JavaScript.",
+  "description": "Accessible, zero-dependency headless tree view primitives.",
   "keywords": [
     "treeview",
     "tree",
