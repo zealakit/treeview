@@ -18,20 +18,22 @@ Bộ primitive tree view headless, không phụ thuộc runtime, dành cho React
 
 | Package | Runtime | Documentation |
 | --- | --- | --- |
+| `@zealakit/treeview` | Core không phụ thuộc framework | [README](https://github.com/zealakit/treeview/blob/main/packages/core/README.md) |
 | `@zealakit/treeview-react` | React 18/19 | [README](https://github.com/zealakit/treeview/blob/main/packages/react/README.md) |
 | `@zealakit/treeview-vue` | Vue 3.5+ | [README](https://github.com/zealakit/treeview/blob/main/packages/vue/README.md) |
 | `@zealakit/treeview-svelte` | Svelte 5 | [README](https://github.com/zealakit/treeview/blob/main/packages/svelte/README.md) |
 | `@zealakit/treeview-vanilla` | Vanilla JS | [README](https://github.com/zealakit/treeview/blob/main/packages/vanilla/README.md) |
 
-Mỗi package cài độc lập và dùng chung một peer chính xác, `@zealakit/ui-engine@1.0.0-beta.1`.
+Mỗi adapter đi kèm `@zealakit/treeview` và `@zealakit/ui-engine` (`^1.0.0-beta.1`), hoặc cài trực tiếp `@zealakit/treeview` + `@zealakit/ui-engine` để dùng headless.
 
 ## Installation
 
 ```bash
-npm i @zealakit/treeview-react @zealakit/ui-engine@1.0.0-beta.1
-npm i @zealakit/treeview-vue @zealakit/ui-engine@1.0.0-beta.1
-npm i @zealakit/treeview-svelte @zealakit/ui-engine@1.0.0-beta.1
-npm i @zealakit/treeview-vanilla @zealakit/ui-engine@1.0.0-beta.1
+pnpm add @zealakit/treeview @zealakit/treeview-react @zealakit/ui-engine
+pnpm add @zealakit/treeview @zealakit/treeview-vue @zealakit/ui-engine
+pnpm add @zealakit/treeview @zealakit/treeview-svelte @zealakit/ui-engine
+pnpm add @zealakit/treeview @zealakit/treeview-vanilla @zealakit/ui-engine
+pnpm add @zealakit/treeview @zealakit/ui-engine
 ```
 
 ## Row layout and orientation

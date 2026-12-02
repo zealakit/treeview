@@ -12,11 +12,8 @@ nested groups, wires the keyboard and pointer layer, and leaves every visual dec
 ## Install
 
 ```bash
-npm i @zealakit/treeview-vanilla @zealakit/ui-engine@1.0.0-beta.1
+pnpm add @zealakit/treeview @zealakit/treeview-vanilla @zealakit/ui-engine
 ```
-
-The engine peer is exact because the vendored core imports `@zealakit/ui-engine/internal` for
-its opt-in F6 region.
 
 ## Public API
 

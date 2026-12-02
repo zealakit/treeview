@@ -11,10 +11,10 @@
 ## Install
 
 ```bash
-npm i @zealakit/treeview-react @zealakit/ui-engine@1.0.0-beta.1
+pnpm add @zealakit/treeview @zealakit/treeview-react @zealakit/ui-engine
 ```
 
-支持 React 18 和 19。引擎对等依赖为精确版本（`1.0.0-beta.1`）。
+支持 React 18 和 19（`@zealakit/ui-engine` `^1.0.0-beta.1`）。
 
 ## Quick start
 

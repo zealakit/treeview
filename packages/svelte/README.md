@@ -12,10 +12,10 @@ runes; the parts render ARIA and `data-*` state and leave styling to you.
 ## Install
 
 ```bash
-npm i @zealakit/treeview-svelte @zealakit/ui-engine@1.0.0-beta.1
+pnpm add @zealakit/treeview @zealakit/treeview-svelte @zealakit/ui-engine
 ```
 
-Svelte 5.20+ is supported. The engine peer is exact (`1.0.0-beta.1`).
+Svelte 5.20+ is supported (`@zealakit/ui-engine` `^1.0.0-beta.1`).
 
 ## Quick start
 

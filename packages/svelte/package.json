@@ -46,20 +46,22 @@
     },
     "./package.json": "./package.json"
   },
+  "dependencies": {},
   "peerDependencies": {
-    "@zealakit/ui-engine": "1.0.0-beta.1",
+    "@zealakit/treeview": "workspace:^",
+    "@zealakit/ui-engine": "^1.0.0-beta.1",
     "svelte": "^5.20.0"
   },
   "devDependencies": {
     "@sveltejs/package": "^3.0.2",
-    "@zealakit/treeview-core": "workspace:^",
-    "@zealakit/ui-engine": "1.0.0-beta.1",
+    "@zealakit/treeview": "workspace:^",
+    "@zealakit/ui-engine": "^1.0.0-beta.1",
     "happy-dom": "^21.0.4",
     "svelte": "^5.57.3",
     "svelte-check": "^4.7.8"
   },
   "scripts": {
-    "build": "rm -rf dist && svelte-package -i src -o dist && node ../../scripts/vendor-core.mjs packages/svelte",
+    "build": "rm -rf dist && svelte-package -i src -o dist",
     "dev": "svelte-package -i src -o dist --watch",
     "typecheck": "svelte-check --tsconfig ./tsconfig.json && tsc -p tests/tsconfig.json --noEmit",
     "test": "pnpm build && node --conditions=browser --import ./tests/setup.ts --test tests/*.test.ts",

@@ -1,10 +1,10 @@
 import { useEffect, useId, useState, useSyncExternalStore } from "react";
-import { createTreeController } from "@zealakit/treeview-core";
+import { createTreeController } from "@zealakit/treeview";
 import type {
   TreeController,
   TreeOptions,
   TreeStoreSync,
-} from "@zealakit/treeview-core";
+} from "@zealakit/treeview";
 
 export type TreeHandle<T> = {
   readonly controller: TreeController<T>;

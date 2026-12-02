@@ -11,10 +11,10 @@ Các thành phần tree view headless cho Svelte 5. `createTree` bọc controlle
 ## Install
 
 ```bash
-npm i @zealakit/treeview-svelte @zealakit/ui-engine@1.0.0-beta.1
+pnpm add @zealakit/treeview @zealakit/treeview-svelte @zealakit/ui-engine
 ```
 
-Hỗ trợ Svelte 5.20+. Peer của engine là phiên bản chính xác (`1.0.0-beta.1`).
+Hỗ trợ Svelte 5.20+ (`@zealakit/ui-engine` `^1.0.0-beta.1`).
 
 ## Quick start
 

@@ -1,6 +1,6 @@
 import { getContext, setContext } from "svelte";
 import type { Snippet } from "svelte";
-import type { TreeController, TreeKey, TreeRow } from "@zealakit/treeview-core";
+import type { TreeController, TreeKey, TreeRow } from "@zealakit/treeview";
 import type { TreeHandle } from "./create-tree.svelte.js";
 
 /** What `<Tree>` publishes to its parts. */

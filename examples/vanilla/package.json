@@ -9,7 +9,9 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@zealakit/treeview-vanilla": "workspace:*"
+    "@zealakit/treeview": "workspace:^",
+    "@zealakit/treeview-vanilla": "workspace:*",
+    "@zealakit/ui-engine": "^1.0.0-beta.1"
   },
   "devDependencies": {
     "typescript": "^5.9.3",

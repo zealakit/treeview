@@ -10,7 +10,7 @@ import {
   escapeTreeKey,
   getRowAriaProps,
   getRowDomId,
-} from "@zealakit/treeview-core";
+} from "@zealakit/treeview";
 import type {
   TreeContextMenuEvent,
   TreeDragConfig,
@@ -18,7 +18,7 @@ import type {
   TreeKey,
   TreeOptions,
   TreeRow,
-} from "@zealakit/treeview-core";
+} from "@zealakit/treeview";
 
 export type VanillaPartName =
   | "indent"

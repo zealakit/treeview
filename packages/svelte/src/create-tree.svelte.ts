@@ -1,11 +1,11 @@
-import { createTreeController } from "@zealakit/treeview-core";
+import { createTreeController } from "@zealakit/treeview";
 import type {
   TreeController,
   TreeKey,
   TreeOptions,
   TreeRow,
   TreeStoreSync,
-} from "@zealakit/treeview-core";
+} from "@zealakit/treeview";
 
 /**
  * Everything a Svelte component needs from a tree: the framework-free

@@ -23,7 +23,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const rootDir = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const PACKAGES = ["vanilla", "react", "vue", "svelte"];
+const PACKAGES = ["core", "vanilla", "react", "vue", "svelte"];
 const ENGINE = "@zealakit/ui-engine";
 const PUBLIC_SUBPATHS = new Set([
   ENGINE,
@@ -132,8 +132,8 @@ for (const name of PACKAGES) {
     srcText.includes(ENGINE) ||
     /@zealakit\/ui-engine/.test(distText) ||
     /@zealakit\/ui-engine/.test(distTypesText) ||
-    manifest.dependencies?.["@zealakit/treeview-core"] !== undefined ||
-    manifest.devDependencies?.["@zealakit/treeview-core"] !== undefined;
+    manifest.peerDependencies?.["@zealakit/treeview"] !== undefined ||
+    manifest.devDependencies?.["@zealakit/treeview"] !== undefined;
 
   // Manifest rules (NS1, spec §2.2).
   if (published && importsEngine) {
@@ -144,11 +144,7 @@ for (const name of PACKAGES) {
         `${name}: imports ${ENGINE} but has no peerDependencies entry`,
       );
     } else {
-      // An adapter vendors the private core, and the core imports `/internal`,
-      // so every adapter pins the exact beta (X23, plan 00-rules §3.2).
-      const internal =
-        srcText.includes(`${ENGINE}/internal`) ||
-        manifest.devDependencies?.["@zealakit/treeview-core"] !== undefined;
+      const internal = srcText.includes(`${ENGINE}/internal`);
       const expected = expectedEnginePeer(internal);
       if (peer !== expected) {
         fail(
@@ -180,10 +176,7 @@ for (const name of PACKAGES) {
         "NS1",
         `${name}: lists ${ENGINE} in dependencies; it must be a peer`,
       );
-    } else if (
-      dependency.startsWith("@zealakit/") &&
-      dependency !== "@zealakit/treeview-core"
-    ) {
+    } else if (dependency.startsWith("@zealakit/")) {
       fail(
         "NS1",
         `${name}: lists ${dependency} in dependencies; cross-component deps are peers only`,

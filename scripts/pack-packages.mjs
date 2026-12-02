@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const output = join(root, "artifacts");
 const packages = [
+  "@zealakit/treeview",
   "@zealakit/treeview-vanilla",
   "@zealakit/treeview-react",
   "@zealakit/treeview-vue",

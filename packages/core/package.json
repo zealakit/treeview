@@ -1,16 +1,27 @@
 {
-  "name": "@zealakit/treeview-core",
-  "description": "Internal framework-free kernel shared by every TreeView adapter: data model, flattening, selection, tri-state checks, lazy loading, move rules, persistence, keyboard mapping and ARIA. Private: vendored into each adapter's dist at build time, never published.",
-  "private": true,
+  "name": "@zealakit/treeview",
+  "description": "Accessible, zero-dependency headless tree view kernel: data model, flattening, selection, tri-state checks, lazy loading, move rules, persistence, keyboard mapping and ARIA.",
+  "private": false,
   "version": "1.0.0-beta.1",
   "author": "nqhed - Huy Ed. Nguyen",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zealakit/treeview.git",
+    "directory": "packages/core"
+  },
+  "homepage": "https://github.com/zealakit/treeview#readme",
+  "bugs": {
+    "url": "https://github.com/zealakit/treeview/issues"
+  },
   "type": "module",
   "engines": {
     "node": ">=20"
   },
   "files": [
-    "dist"
+    "dist",
+    "README.md",
+    "LICENSE"
   ],
   "sideEffects": false,
   "exports": {
@@ -20,17 +31,24 @@
     },
     "./package.json": "./package.json"
   },
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "build": "rm -rf dist && tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tests/tsconfig.json --noEmit",
     "test": "node --import ./tests/setup.ts --test \"tests/**/*.test.ts\"",
     "clean": "rm -rf dist"
   },
+  "dependencies": {},
   "peerDependencies": {
-    "@zealakit/ui-engine": "1.0.0-beta.1"
+    "@zealakit/ui-engine": "^1.0.0-beta.1"
   },
   "devDependencies": {
-    "@zealakit/ui-engine": "1.0.0-beta.1",
+    "@zealakit/ui-engine": "^1.0.0-beta.1",
     "happy-dom": "^21.0.4"
   }
 }

@@ -11,10 +11,8 @@ Tree view headless lập trình được cho JavaScript thuần. `createTree` t�
 ## Install
 
 ```bash
-npm i @zealakit/treeview-vanilla @zealakit/ui-engine@1.0.0-beta.1
+pnpm add @zealakit/treeview @zealakit/treeview-vanilla @zealakit/ui-engine
 ```
-
-Peer của engine cần khớp chính xác vì core tích hợp dùng `@zealakit/ui-engine/internal` cho vùng F6 tùy chọn.
 
 ## Public API
 

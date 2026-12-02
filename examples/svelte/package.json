@@ -10,7 +10,9 @@
     "typecheck": "svelte-check --tsconfig ./tsconfig.json"
   },
   "dependencies": {
+    "@zealakit/treeview": "workspace:^",
     "@zealakit/treeview-svelte": "workspace:*",
+    "@zealakit/ui-engine": "^1.0.0-beta.1",
     "svelte": "^5.57.3"
   },
   "devDependencies": {

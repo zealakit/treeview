@@ -12,10 +12,10 @@ render ARIA and `data-*` state and leave styling to you.
 ## Install
 
 ```bash
-npm i @zealakit/treeview-react @zealakit/ui-engine@1.0.0-beta.1
+pnpm add @zealakit/treeview @zealakit/treeview-react @zealakit/ui-engine
 ```
 
-React 18 and 19 are supported. The engine peer is exact (`1.0.0-beta.1`).
+React 18 and 19 are supported (`@zealakit/ui-engine` `^1.0.0-beta.1`).
 
 ## Quick start
 

@@ -25,8 +25,8 @@ import {
   escapeTreeKey,
   getRowAriaProps,
   getRowDomId,
-} from "@zealakit/treeview-core";
-import type { TreeController, TreeRow } from "@zealakit/treeview-core";
+} from "@zealakit/treeview";
+import type { TreeController, TreeRow } from "@zealakit/treeview";
 import {
   RowContextKey,
   TreeContextKey,

@@ -34,4 +34,4 @@ export type {
   TreeOptions,
   TreeOrientation,
   TreeRow,
-} from "@zealakit/treeview-core";
+} from "@zealakit/treeview";

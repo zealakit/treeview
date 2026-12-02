@@ -1,12 +1,13 @@
 /**
- * Manual npm publish for Disclosure framework packages.
+ * Manual npm publish for TreeView packages.
  *
  *   pnpm npm:publish:check
- *   pnpm npm:publish:react | npm:publish:vue | npm:publish:svelte | npm:publish:vanilla
+ *   pnpm npm:publish:core | npm:publish:react | npm:publish:vue | npm:publish:svelte | npm:publish:vanilla
  *   pnpm npm:publish:all
  */
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -15,7 +16,7 @@ const PROJECT_ROOT = path.resolve(
   "..",
 );
 
-type FrameworkId = "react" | "vue" | "svelte" | "vanilla";
+type FrameworkId = "core" | "react" | "vue" | "svelte" | "vanilla";
 type Command = "check" | FrameworkId | "all";
 
 type PackageJson = {
@@ -47,6 +48,12 @@ const FRAMEWORKS: Array<{
   expectedName: string;
 }> = [
   {
+    id: "core",
+    label: "Core",
+    dirName: "core",
+    expectedName: "@zealakit/treeview",
+  },
+  {
     id: "react",
     label: "React",
     dirName: "react",
@@ -77,6 +84,7 @@ const VERSION_RE = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 function printHelp(): void {
   console.log(`Usage:
   pnpm npm:publish:check
+  pnpm npm:publish:core
   pnpm npm:publish:react
   pnpm npm:publish:vue
   pnpm npm:publish:svelte
@@ -84,14 +92,15 @@ function printHelp(): void {
   pnpm npm:publish:all
 
 Or:
-  node --strip-types scripts/npm-publish.ts <check|react|vue|svelte|vanilla|all>
+  node --strip-types scripts/npm-publish.ts <check|core|react|vue|svelte|vanilla|all>
 
 check    Run pre-publish validation for all packages (no publish)
+core     Validate, build, and publish @zealakit/treeview
 react    Validate, build, and publish @zealakit/treeview-react
 vue      Validate, build, and publish @zealakit/treeview-vue
 svelte   Validate, build, and publish @zealakit/treeview-svelte
 vanilla  Validate, build, and publish @zealakit/treeview-vanilla
-all      Publish react → vue → svelte → vanilla sequentially (stops on first failure)
+all      Publish core → react → vue → svelte → vanilla sequentially (stops on first failure)
 `);
 }
 
@@ -103,6 +112,7 @@ function parseCommand(argv: string[]): Command {
   const command = argv[0];
   if (
     command === "check" ||
+    command === "core" ||
     command === "react" ||
     command === "vue" ||
     command === "svelte" ||
@@ -115,7 +125,7 @@ function parseCommand(argv: string[]): Command {
   fail(
     command
       ? `Unknown command "${command}".`
-      : "Missing command. Pass check, react, vue, svelte, vanilla, or all.",
+      : "Missing command. Pass check, core, react, vue, svelte, vanilla, or all.",
   );
 }
 
@@ -304,17 +314,81 @@ function previewPackage(pkg: PackageConfig): void {
   runInherited("npm", ["pack", "--dry-run"], pkg.packageDir);
 }
 
-function publishTagFor(version: string): "next" | "latest" {
-  return version.includes("-") ? "next" : "latest";
+function publishTagFor(version: string): "beta" | "next" | "latest" {
+  if (!version.includes("-")) return "latest";
+  return /-beta(?:\.|$)/.test(version) ? "beta" : "next";
+}
+
+function packStrippedTarball(pkg: PackageConfig): {
+  tarballPath: string;
+  cleanup: () => void;
+} {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "treeview-publish-"));
+  const cleanup = () => fs.rmSync(tmpDir, { recursive: true, force: true });
+  try {
+    runInherited(
+      "pnpm",
+      ["pack", "--pack-destination", tmpDir],
+      pkg.packageDir,
+    );
+    const tgz = fs.readdirSync(tmpDir).find((f) => f.endsWith(".tgz"));
+    if (!tgz) {
+      fail(`pnpm pack produced no .tgz in ${tmpDir}`);
+    }
+    const tarballPath = path.join(tmpDir, tgz);
+    const staging = path.join(tmpDir, "staging");
+    fs.mkdirSync(staging, { recursive: true });
+    runInherited("tar", ["-xzf", tarballPath, "-C", staging], PROJECT_ROOT);
+
+    const manifestPath = path.join(staging, "package", "package.json");
+    const manifest = JSON.parse(
+      fs.readFileSync(manifestPath, "utf8"),
+    ) as Record<string, unknown>;
+    delete manifest.devDependencies;
+    fs.writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+    fs.rmSync(tarballPath);
+
+    runInherited(
+      "npm",
+      [
+        "pack",
+        path.join(staging, "package"),
+        "--ignore-scripts",
+        "--pack-destination",
+        tmpDir,
+      ],
+      PROJECT_ROOT,
+    );
+    const repacked = fs.readdirSync(tmpDir).find((f) => f.endsWith(".tgz"));
+    if (!repacked) {
+      fail(`npm pack produced no repacked .tgz in ${tmpDir}`);
+    }
+    return { tarballPath: path.join(tmpDir, repacked), cleanup };
+  } catch (error) {
+    cleanup();
+    throw error;
+  }
 }
 
 function publishPackage(pkg: PackageConfig): void {
   const version = pkg.manifest.version as string;
-  runInherited(
-    "npm",
-    ["publish", "--access", "public", "--tag", publishTagFor(version)],
-    pkg.packageDir,
-  );
+  const { tarballPath, cleanup } = packStrippedTarball(pkg);
+  try {
+    runInherited(
+      "npm",
+      [
+        "publish",
+        tarballPath,
+        "--access",
+        "public",
+        "--tag",
+        publishTagFor(version),
+      ],
+      PROJECT_ROOT,
+    );
+  } finally {
+    cleanup();
+  }
 }
 
 function logStep(current: number, total: number, message: string): void {

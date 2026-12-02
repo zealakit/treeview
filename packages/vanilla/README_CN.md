@@ -11,10 +11,8 @@
 ## Install
 
 ```bash
-npm i @zealakit/treeview-vanilla @zealakit/ui-engine@1.0.0-beta.1
+pnpm add @zealakit/treeview @zealakit/treeview-vanilla @zealakit/ui-engine
 ```
-
-引擎对等依赖必须为精确版本，因为内置核心会导入 `@zealakit/ui-engine/internal` 以支持可选的 F6 区域。
 
 ## Public API
 

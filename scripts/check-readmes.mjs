@@ -10,7 +10,7 @@ const base = "https://github.com/zealakit/treeview/blob/main";
 const rootFiles = ["README.md", "README_VI.md", "README_CN.md"];
 const units = [
   { dir: "", name: "Zealakit TreeView", files: rootFiles },
-  ...["vanilla", "react", "vue", "svelte"].map((pkg) => ({
+  ...["core", "vanilla", "react", "vue", "svelte"].map((pkg) => ({
     dir: `packages/${pkg}`,
     name: JSON.parse(
       readFileSync(join(root, "packages", pkg, "package.json"), "utf8"),

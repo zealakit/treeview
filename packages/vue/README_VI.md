@@ -11,10 +11,10 @@ Các thành phần tree view headless cho Vue 3.5+. `useTree` quản lý control
 ## Install
 
 ```bash
-npm i @zealakit/treeview-vue @zealakit/ui-engine@1.0.0-beta.1
+pnpm add @zealakit/treeview @zealakit/treeview-vue @zealakit/ui-engine
 ```
 
-Hỗ trợ Vue 3.5+. Peer của engine là phiên bản chính xác (`1.0.0-beta.1`).
+Hỗ trợ Vue 3.5+ (`@zealakit/ui-engine` `^1.0.0-beta.1`).
 
 ## Quick start
 

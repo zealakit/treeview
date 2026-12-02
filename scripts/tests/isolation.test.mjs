@@ -65,7 +65,7 @@ test("[X36] own packages, the engine, docs and lockfiles pass", () => {
       JSON.stringify({
         name: "@zealakit/treeview",
         dependencies: {
-          "@zealakit/treeview-core": "workspace:*",
+          "@zealakit/treeview": "workspace:*",
           "@zealakit/ui-engine": "^1.0.0-beta.1",
         },
       }),
@@ -108,7 +108,7 @@ test("[X36] B: symlinked directory, sibling relative import, config alias, treev
     );
     writeFileSync(
       join(root, "src", "own.ts"),
-      `import "${other("treeview-core")}";\n`,
+      `import "${other("treeview")}";\n`,
     );
     writeFileSync(
       join(root, "src", "quill.ts"),

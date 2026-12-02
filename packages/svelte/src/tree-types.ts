@@ -5,7 +5,7 @@ import type {
   TreeController,
   TreeOptions,
   TreeRow,
-} from "@zealakit/treeview-core";
+} from "@zealakit/treeview";
 
 /** Props of `<Tree>`: every core option plus the adapter-only hooks. */
 export type TreeProps<T> = TreeOptions<T> & {
@@ -48,4 +48,4 @@ export type {
   TreeDragConfig,
   TreeDragHandle,
   TreeDropPreview,
-} from "@zealakit/treeview-core";
+} from "@zealakit/treeview";

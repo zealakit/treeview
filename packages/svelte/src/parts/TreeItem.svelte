@@ -1,7 +1,7 @@
 <script lang="ts" generics="T">
   import { untrack } from "svelte";
-  import { escapeTreeKey, getRowAriaProps } from "@zealakit/treeview-core";
-  import type { TreeRow } from "@zealakit/treeview-core";
+  import { escapeTreeKey, getRowAriaProps } from "@zealakit/treeview";
+  import type { TreeRow } from "@zealakit/treeview";
   import { waitForExit } from "@zealakit/ui-engine/presence";
   import type { HTMLAttributes } from "svelte/elements";
   import TreeGroup from "./TreeGroup.svelte";

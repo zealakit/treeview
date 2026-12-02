@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { escapeTreeKey } from "@zealakit/treeview-core";
+  import { escapeTreeKey } from "@zealakit/treeview";
   import { getRowContext, getTreeContext } from "../tree-context.js";
   import type { TreePartProps } from "../tree-types.js";
 

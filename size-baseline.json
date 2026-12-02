@@ -2,16 +2,19 @@
   "note": "gzip bytes of each published entry (X31). Regenerate with --write.",
   "packages": {
     "@zealakit/treeview-react": {
-      "gzip": 20933
+      "gzip": 4340
     },
     "@zealakit/treeview-svelte": {
-      "gzip": 20933
+      "gzip": 1103
     },
     "@zealakit/treeview-vanilla": {
-      "gzip": 23545
+      "gzip": 4489
     },
     "@zealakit/treeview-vue": {
-      "gzip": 20933
+      "gzip": 5717
+    },
+    "@zealakit/treeview": {
+      "gzip": 27519
     }
   }
 }

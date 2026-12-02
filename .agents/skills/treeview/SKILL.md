@@ -12,7 +12,7 @@ description: >-
 
 | Package | Path | Notes |
 | --- | --- | --- |
-| `@zealakit/treeview-core` | `packages/core` | Private. Model, flattening, selection, checks, lazy loading, move rules, persistence, keyboard mapping, interaction layer, ARIA. Never published. |
+| `@zealakit/treeview` | `packages/core` | Private. Model, flattening, selection, checks, lazy loading, move rules, persistence, keyboard mapping, interaction layer, ARIA. Never published. |
 | `@zealakit/treeview-vanilla` | `packages/vanilla` | Programmatic `createTree(root, options)`; keyed DOM; no declarative scanner (Q-SPEC-6). |
 | `@zealakit/treeview-react` | `packages/react` | `useTree` + wrapper parts; `useSyncExternalStore`; `useId`. |
 | `@zealakit/treeview-vue` | `packages/vue` | `useTree` + `defineComponent`/`h()` parts. No `.vue` SFCs. |
@@ -20,7 +20,7 @@ description: >-
 
 Each adapter declares the private core as a `devDependency`, imports it in source, and its build
 runs `scripts/vendor-core.mjs <adapter>`: the core `dist` is copied to `dist/vendor/core` and
-every `@zealakit/treeview-core` specifier in the emitted files is rewritten to the relative
+every `@zealakit/treeview` specifier in the emitted files is rewritten to the relative
 copy. A packed adapter therefore has no runtime dependency on core, and
 `check:vendored-core` fails if a raw specifier survives.
 

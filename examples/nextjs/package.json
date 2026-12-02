@@ -10,7 +10,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@zealakit/treeview": "workspace:^",
     "@zealakit/treeview-react": "workspace:*",
+    "@zealakit/ui-engine": "^1.0.0-beta.1",
     "next": "^16.4.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

@@ -6,7 +6,7 @@ import {
   attachTreeDrag,
   attachTreeInteractions,
   getTreeAriaProps,
-} from "@zealakit/treeview-core";
+} from "@zealakit/treeview";
 import type {
   TreeContextMenuEvent,
   TreeController,
@@ -14,7 +14,7 @@ import type {
   TreeKey,
   TreeOptions,
   TreeRow,
-} from "@zealakit/treeview-core";
+} from "@zealakit/treeview";
 import { TreeContext } from "./tree-context.js";
 import type { TreeContextValue } from "./tree-context.js";
 import { useTree } from "./use-tree.js";

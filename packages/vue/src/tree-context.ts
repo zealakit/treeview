@@ -1,6 +1,6 @@
 import { inject } from "vue";
 import type { ComputedRef, InjectionKey, ShallowRef, VNodeChild } from "vue";
-import type { TreeController, TreeKey, TreeRow } from "@zealakit/treeview-core";
+import type { TreeController, TreeKey, TreeRow } from "@zealakit/treeview";
 
 export type TreeContextValue = {
   readonly controller: TreeController<unknown>;

@@ -4,13 +4,13 @@
     attachTreeDrag,
     attachTreeInteractions,
     getTreeAriaProps,
-  } from "@zealakit/treeview-core";
+  } from "@zealakit/treeview";
   import type {
     TreeInteractionHandle,
     TreeKey,
     TreeOptions,
     TreeStoreSync,
-  } from "@zealakit/treeview-core";
+  } from "@zealakit/treeview";
   import { untrack } from "svelte";
   import { createTree } from "../create-tree.svelte.js";
   import { setTreeContext } from "../tree-context.js";

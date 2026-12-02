@@ -1,12 +1,12 @@
 import { onScopeDispose, shallowRef, toValue, useId, watch } from "vue";
 import type { MaybeRefOrGetter, ShallowRef } from "vue";
-import { createTreeController } from "@zealakit/treeview-core";
+import { createTreeController } from "@zealakit/treeview";
 import type {
   TreeController,
   TreeKey,
   TreeOptions,
   TreeStoreSync,
-} from "@zealakit/treeview-core";
+} from "@zealakit/treeview";
 
 /** Every controlled field accepts a plain value, a ref or a getter. */
 export type UseTreeOptions<T> = Omit<

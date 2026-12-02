@@ -18,8 +18,8 @@ import {
   escapeTreeKey,
   getRowAriaProps,
   getRowDomId,
-} from "@zealakit/treeview-core";
-import type { TreeRow } from "@zealakit/treeview-core";
+} from "@zealakit/treeview";
+import type { TreeRow } from "@zealakit/treeview";
 import { waitForExit } from "@zealakit/ui-engine/presence";
 import { TreeContext, useTreeContext } from "./tree-context.js";
 

@@ -2,7 +2,7 @@
 
 This repo is a **pnpm monorepo** of headless tree-view primitives for React, Vue, Svelte and
 vanilla JavaScript. Shared, framework-free rules live in the private `packages/core`
-(`@zealakit/treeview-core`); each adapter vendors that build into its own `dist/vendor/core` at
+(`@zealakit/treeview`); each adapter vendors that build into its own `dist/vendor/core` at
 build time and the core is never published (X23, plan 01-2).
 
 This file is the root agent guidance. `.agents/` is the single source of truth for
@@ -22,7 +22,7 @@ it — never duplicate instruction content outside `.agents/`.
 
 | Area | Path |
 | --- | --- |
-| Private shared core | `packages/core/` (`@zealakit/treeview-core`, never published) |
+| Private shared core | `packages/core/` (`@zealakit/treeview`, never published) |
 | React package | `packages/react/` (`@zealakit/treeview-react`) |
 | Vue package | `packages/vue/` (`@zealakit/treeview-vue`) |
 | Svelte package | `packages/svelte/` (`@zealakit/treeview-svelte`) |

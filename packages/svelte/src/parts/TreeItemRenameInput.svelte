@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { attachRenameInput, getRowDomId } from "@zealakit/treeview-core";
+  import { attachRenameInput, getRowDomId } from "@zealakit/treeview";
   import { getRowContext, getTreeContext } from "../tree-context.js";
 
   const tree = getTreeContext<unknown>();
