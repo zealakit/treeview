@@ -1,6 +1,6 @@
 {
   "name": "@zealakit/treeview-vue",
-  "version": "1.0.0-beta.1",
+  "version": "1.0.0-beta.2",
   "description": "Accessible, zero-dependency headless tree view primitives for Vue",
   "keywords": [
     "treeview",

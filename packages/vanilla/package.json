@@ -1,6 +1,6 @@
 {
   "name": "@zealakit/treeview-vanilla",
-  "version": "1.0.0-beta.1",
+  "version": "1.0.0-beta.2",
   "description": "Headless tree view primitives for vanilla JavaScript.",
   "keywords": [
     "treeview",
