@@ -27,9 +27,20 @@ export function useTree<T>(options: TreeOptions<T>): TreeHandle<T> {
       ...(options.expanded === undefined ? {} : { expanded: options.expanded }),
       ...(options.selected === undefined ? {} : { selected: options.selected }),
       ...(options.focused === undefined ? {} : { focused: options.focused }),
+      ...(options.checked === undefined ? {} : { checked: options.checked }),
+      ...(options.filterQuery === undefined
+        ? {}
+        : { filterQuery: options.filterQuery }),
     };
     controller.sync(sync);
-  }, [controller, options.expanded, options.selected, options.focused]);
+  }, [
+    controller,
+    options.expanded,
+    options.selected,
+    options.focused,
+    options.checked,
+    options.filterQuery,
+  ]);
 
   useEffect(() => {
     controller.setItems(options.items);

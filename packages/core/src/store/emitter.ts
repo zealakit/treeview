@@ -3,6 +3,7 @@ export type Emitter = {
   readonly subscribe: (listener: () => void) => () => void;
   readonly notify: () => void;
   readonly getVersion: () => number;
+  readonly clear: () => void;
 };
 
 export function createEmitter(): Emitter {
@@ -23,6 +24,9 @@ export function createEmitter(): Emitter {
     },
     getVersion() {
       return version;
+    },
+    clear() {
+      listeners.clear();
     },
   };
 }

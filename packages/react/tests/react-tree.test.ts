@@ -246,3 +246,58 @@ test("[TV-ANIM-1] collapsing group keeps children mounted while closing", async 
   await act(async () => root.unmount());
   container.remove();
 });
+
+test("[TEST-TV-03] controlled checked and filterQuery props sync after initial mount", async () => {
+  const { useState } = await import("react");
+  let setCheckedExt: ((ids: readonly (string | number)[]) => void) | undefined;
+  let setFilterExt: ((q: string) => void) | undefined;
+
+  function Controlled() {
+    const [checked, setChecked] = useState<readonly (string | number)[]>([]);
+    const [filterQuery, setFilterQuery] = useState("");
+    setCheckedExt = setChecked;
+    setFilterExt = setFilterQuery;
+    return createElement(
+      Tree,
+      {
+        items: ITEMS,
+        getId: (item: Item) => item.id,
+        getTextValue: (item: Item) => item.label,
+        getChildren: (item: Item) => item.children ?? [],
+        checkable: true,
+        checked,
+        onCheckedChange: (ids: readonly (string | number)[]) => setChecked(ids),
+        filterQuery,
+        onFilterQueryChange: (q: string) => setFilterQuery(q),
+        renderRow: row,
+        "aria-label": "Files",
+      } as never,
+      // oxlint-disable-next-line react/no-children-prop -- render-prop children cannot be positional in createElement
+      createElement(TreeItems<Item>, { children: row }),
+    );
+  }
+
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = await import("react-dom/client").then((mod) =>
+    mod.createRoot(container),
+  );
+  await act(async () => {
+    root.render(createElement(Controlled));
+  });
+  assert.equal(container.querySelectorAll('[role="treeitem"]').length, 2);
+
+  await act(async () => {
+    setCheckedExt?.(["b"]);
+  });
+  const items = container.querySelectorAll('[role="treeitem"]');
+  assert.equal(items[1]?.getAttribute("aria-checked"), "true");
+
+  await act(async () => {
+    setFilterExt?.("Beta");
+  });
+  assert.equal(container.querySelectorAll('[role="treeitem"]').length, 1);
+
+  await act(async () => root.unmount());
+  container.remove();
+});

@@ -100,18 +100,26 @@ export function orderTreeKeys<T>(
   for (const [index, id] of visible.entries()) visibleIndex.set(id, index);
   const treeIndex = new Map<TreeKey, number>();
   let position = 0;
-  const walk = (id: TreeKey, seen: Set<TreeKey>): void => {
-    if (seen.has(id)) return;
+  const seen = new Set<TreeKey>();
+  const stack: TreeKey[] = [];
+  for (let i = model.roots.length - 1; i >= 0; i -= 1) {
+    const root = model.roots[i];
+    if (root !== undefined) stack.push(root);
+  }
+  while (stack.length > 0) {
+    const id = stack.pop();
+    if (id === undefined || seen.has(id)) continue;
     seen.add(id);
     const node = model.nodes.get(id);
-    if (node === undefined) return;
+    if (node === undefined) continue;
     treeIndex.set(id, position);
     position += 1;
-    if (node.children === null) return;
-    for (const child of node.children) walk(child, seen);
-  };
-  const seen = new Set<TreeKey>();
-  for (const root of model.roots) walk(root, seen);
+    if (node.children === null) continue;
+    for (let i = node.children.length - 1; i >= 0; i -= 1) {
+      const child = node.children[i];
+      if (child !== undefined) stack.push(child);
+    }
+  }
 
   const requested = new Set(ids);
   const ordered: TreeKey[] = [];

@@ -34,18 +34,35 @@ export function attachChildren<T>(
   const baseDepth = parent === null ? 0 : parent.depth + 1;
   const attached: TreeKey[] = [];
 
-  const visit = (
-    item: T,
-    ownerId: TreeKey | null,
-    depth: number,
-  ): TreeKey | null => {
+  type Frame = {
+    readonly item: T;
+    readonly ownerId: TreeKey | null;
+    readonly depth: number;
+    readonly parentNode: NodeRecord<T> | null;
+  };
+  const stack: Frame[] = [];
+  for (let i = items.length - 1; i >= 0; i -= 1) {
+    const item = items[i];
+    if (item !== undefined) {
+      stack.push({
+        item,
+        ownerId: parentId,
+        depth: baseDepth,
+        parentNode: null,
+      });
+    }
+  }
+  while (stack.length > 0) {
+    const frame = stack.pop();
+    if (frame === undefined) continue;
+    const { item, ownerId, depth, parentNode } = frame;
     const id = options.getId(item);
     if (model.nodes.has(id)) {
       model.warnOnce(
         `duplicate:${String(id)}`,
         `TreeView: duplicate node id ${JSON.stringify(id)} was ignored (TV-DATA-1).`,
       );
-      return null;
+      continue;
     }
     const node: NodeRecord<T> = {
       id,
@@ -56,6 +73,11 @@ export function attachChildren<T>(
       loadState: "loaded",
     };
     model.nodes.set(id, node);
+    if (parentNode === null) {
+      attached.push(id);
+    } else if (parentNode.children !== null) {
+      parentNode.children.push(id);
+    }
     const kids = options.getChildren?.(item);
     if (kids === null || kids === undefined) {
       if (
@@ -65,20 +87,19 @@ export function attachChildren<T>(
         node.children = null;
         node.loadState = "unloaded";
       }
-      return id;
+      continue;
     }
-    const childIds: TreeKey[] = [];
-    for (const child of kids) {
-      const childId = visit(child, id, depth + 1);
-      if (childId !== null) childIds.push(childId);
+    for (let i = kids.length - 1; i >= 0; i -= 1) {
+      const child = kids[i];
+      if (child !== undefined) {
+        stack.push({
+          item: child,
+          ownerId: id,
+          depth: depth + 1,
+          parentNode: node,
+        });
+      }
     }
-    node.children = childIds;
-    return id;
-  };
-
-  for (const item of items) {
-    const id = visit(item, parentId, baseDepth);
-    if (id !== null) attached.push(id);
   }
   if (attached.length === 0) return attached;
 
@@ -100,15 +121,24 @@ export function collectSubtree<T>(
   ids: Iterable<TreeKey>,
 ): Set<TreeKey> {
   const collected = new Set<TreeKey>();
-  const walk = (id: TreeKey): void => {
-    if (collected.has(id)) return;
+  const initial = [...ids];
+  const stack: TreeKey[] = [];
+  for (let i = initial.length - 1; i >= 0; i -= 1) {
+    const id = initial[i];
+    if (id !== undefined) stack.push(id);
+  }
+  while (stack.length > 0) {
+    const id = stack.pop();
+    if (id === undefined || collected.has(id)) continue;
     const node = model.nodes.get(id);
-    if (node === undefined) return;
+    if (node === undefined) continue;
     collected.add(id);
-    if (node.children === null) return;
-    for (const child of node.children) walk(child);
-  };
-  for (const id of ids) walk(id);
+    if (node.children === null) continue;
+    for (let i = node.children.length - 1; i >= 0; i -= 1) {
+      const child = node.children[i];
+      if (child !== undefined) stack.push(child);
+    }
+  }
   return collected;
 }
 

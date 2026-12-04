@@ -9,7 +9,7 @@ import { createTreeModel } from "./model/create-tree-model.js";
 import { evaluateTreeFilter } from "./model/filter.js";
 import type { FilterMode, TreeFilterFn } from "./model/filter.js";
 import { normalizeFilterText } from "./model/normalize.js";
-import { createFlatten } from "./model/flatten.js";
+import { createFlatten, getIndex } from "./model/flatten.js";
 import { getPath } from "./model/find-path.js";
 import { createLazyLoader } from "./model/lazy.js";
 import type { LazyLoader } from "./model/lazy.js";
@@ -300,6 +300,7 @@ export function createTreeController<T>(
   let preFilterExpanded: TreeKey[] | null = null;
   const filterControlled = options.filterQuery !== undefined;
 
+  const checkedControlled = options.checked !== undefined;
   const checkOptions =
     typeof options.checkable === "object" ? options.checkable : {};
   const check = createCheckState(model, {
@@ -377,8 +378,8 @@ export function createTreeController<T>(
   };
 
   const rowSnapshot = (): RowStateSnapshot => ({
-    expanded: new Set(store.getExpandedIds()),
-    selected: new Set(store.getSelectedIds()),
+    expanded: store.getExpandedSet(),
+    selected: store.getSelectedSet(),
     checked: (id) => check.getCheckState(id),
     focused: store.getFocusedId(),
     renaming: renamingId,
@@ -389,7 +390,7 @@ export function createTreeController<T>(
   });
 
   const getRow = (id: TreeKey): TreeRow<T> | null => {
-    const index = store.flat.indexOf.get(id) ?? flat.visible.indexOf(id);
+    const index = getIndex(model, flat, id);
     if (index < 0) return null;
     return rows.getRowAt(index, rowSnapshot());
   };
@@ -456,17 +457,25 @@ export function createTreeController<T>(
   };
 
   const updateDepth = (
-    id: TreeKey,
-    depth: number,
+    startId: TreeKey,
+    startDepth: number,
     seen: Set<TreeKey>,
   ): void => {
-    if (seen.has(id)) return;
-    seen.add(id);
-    const node = model.nodes.get(id);
-    if (node === undefined) return;
-    node.depth = depth;
-    if (node.children === null) return;
-    for (const child of node.children) updateDepth(child, depth + 1, seen);
+    const stack: { readonly id: TreeKey; readonly depth: number }[] = [
+      { id: startId, depth: startDepth },
+    ];
+    while (stack.length > 0) {
+      const entry = stack.pop();
+      if (entry === undefined || seen.has(entry.id)) continue;
+      seen.add(entry.id);
+      const node = model.nodes.get(entry.id);
+      if (node === undefined) continue;
+      node.depth = entry.depth;
+      if (node.children === null) continue;
+      for (const child of node.children) {
+        stack.push({ id: child, depth: entry.depth + 1 });
+      }
+    }
   };
 
   const applyMoves = (
@@ -606,12 +615,7 @@ export function createTreeController<T>(
     getRowCount: () => flat.visible.length,
     getRowAt: (index) => rows.getRowAt(index, rowSnapshot()),
     getRow,
-    getIndexOf: (id) => {
-      const cached = flat.indexOf.get(id);
-      return cached !== undefined && flat.visible[cached] === id
-        ? cached
-        : flat.visible.indexOf(id);
-    },
+    getIndexOf: (id) => getIndex(model, flat, id),
     getItem: (id) => model.nodes.get(id)?.item ?? null,
     getText: (id) => labelOf(id),
     getDepth: (id) => model.nodes.get(id)?.depth ?? -1,
@@ -639,7 +643,13 @@ export function createTreeController<T>(
     expandAll: store.expandAll,
     collapseAll: store.collapseAll,
     expandSiblings: (id) => {
-      if (lazy !== null) lazy.expandSiblings(id);
+      if (lazy !== null) {
+        lazy.expandSiblings(id);
+        return;
+      }
+      for (const siblingId of controller.getSiblingIds(id)) {
+        store.expand(siblingId);
+      }
     },
     revealNode: async (id) => {
       if (lazy !== null) return lazy.revealNode(id);
@@ -668,11 +678,33 @@ export function createTreeController<T>(
     clearSelection: store.clearSelection,
     getCheckState: check.getCheckState,
     toggleCheck: (id) => {
+      if (checkedControlled) {
+        const prevOwn = new Map(check.ownChecked);
+        const prevPending = new Set(check.pendingChecked);
+        check.toggleCheck(id);
+        const nextIds = check.getCheckedIds();
+        check.replaceState(prevOwn, prevPending);
+        options.onCheckedChange?.(nextIds, {
+          strategy: checkOptions.strategy ?? "all",
+        });
+        return;
+      }
       check.toggleCheck(id);
       emitChecked();
       bump();
     },
     setChecked: (id, value) => {
+      if (checkedControlled) {
+        const prevOwn = new Map(check.ownChecked);
+        const prevPending = new Set(check.pendingChecked);
+        check.setChecked(id, value);
+        const nextIds = check.getCheckedIds();
+        check.replaceState(prevOwn, prevPending);
+        options.onCheckedChange?.(nextIds, {
+          strategy: checkOptions.strategy ?? "all",
+        });
+        return;
+      }
       check.setChecked(id, value);
       emitChecked();
       bump();
@@ -960,8 +992,25 @@ export function createTreeController<T>(
     },
     sync: (props) => {
       store.sync(props);
+      if (
+        checkedControlled &&
+        "checked" in props &&
+        props.checked !== undefined
+      ) {
+        if (check.setCheckedIds(props.checked)) bump();
+      }
+      if (
+        filterControlled &&
+        "filterQuery" in props &&
+        props.filterQuery !== undefined
+      ) {
+        controller.syncFilterQuery(props.filterQuery);
+      }
     },
-    destroy: () => lazy?.destroy(),
+    destroy: () => {
+      lazy?.destroy();
+      store.emitter.clear();
+    },
   };
 
   return controller;

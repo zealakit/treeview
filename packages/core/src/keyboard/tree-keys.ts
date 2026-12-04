@@ -78,7 +78,7 @@ export function handleTreeKey(
   };
 
   if (alt && shift && controller.keyboardReorder === true) {
-    return reorder(controller, key);
+    return reorder(controller, key, dir);
   }
 
   const verticalStep = (delta: 1 | -1): number => {
@@ -220,7 +220,11 @@ export function handleTreeKey(
   return false;
 }
 
-function reorder(controller: KeyboardController, key: string): boolean {
+function reorder(
+  controller: KeyboardController,
+  key: string,
+  dir: "ltr" | "rtl" | "auto",
+): boolean {
   const move = controller.move;
   if (move === undefined) return false;
   const focused = controller.getFocusedId();
@@ -236,7 +240,9 @@ function reorder(controller: KeyboardController, key: string): boolean {
     void move([focused], { parentId: parent, index: to });
     return true;
   }
-  if (key === "ArrowRight") {
+  const indentKey = dir === "rtl" ? "ArrowLeft" : "ArrowRight";
+  const outdentKey = dir === "rtl" ? "ArrowRight" : "ArrowLeft";
+  if (key === indentKey) {
     const previous = siblings[at - 1];
     if (previous === undefined) return false;
     void move([focused], {
@@ -245,10 +251,12 @@ function reorder(controller: KeyboardController, key: string): boolean {
     });
     return true;
   }
-  if (key === "ArrowLeft") {
+  if (key === outdentKey) {
     if (parent === null) return false;
     const parentParent = controller.getParentId(parent);
-    const parentIndex = controller.getIndexOf(parent);
+    const parentSiblings = controller.getSiblingIds(parent);
+    const parentIndex = parentSiblings.indexOf(parent);
+    if (parentIndex < 0) return false;
     void move([focused], { parentId: parentParent, index: parentIndex + 1 });
     return true;
   }

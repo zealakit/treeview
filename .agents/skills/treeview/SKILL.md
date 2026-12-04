@@ -1,7 +1,7 @@
 ---
 name: treeview
 description: >-
-  Use when implementing, reviewing or debugging anything in the TreeView monorepo: the private
+  Use when implementing, reviewing or debugging anything in the TreeView monorepo: the
   framework-free core, the vanilla/React/Vue/Svelte adapters, ARIA and keyboard behavior, lazy
   loading, tri-state checkboxes, move rules, persistence, packaging and verification.
 ---
@@ -12,17 +12,14 @@ description: >-
 
 | Package | Path | Notes |
 | --- | --- | --- |
-| `@zealakit/treeview` | `packages/core` | Private. Model, flattening, selection, checks, lazy loading, move rules, persistence, keyboard mapping, interaction layer, ARIA. Never published. |
+| `@zealakit/treeview` | `packages/core` | Public peer dependency. Model, flattening, selection, checks, lazy loading, move rules, persistence, keyboard mapping, interaction layer, ARIA. |
 | `@zealakit/treeview-vanilla` | `packages/vanilla` | Programmatic `createTree(root, options)`; keyed DOM; no declarative scanner (Q-SPEC-6). |
 | `@zealakit/treeview-react` | `packages/react` | `useTree` + wrapper parts; `useSyncExternalStore`; `useId`. |
 | `@zealakit/treeview-vue` | `packages/vue` | `useTree` + `defineComponent`/`h()` parts. No `.vue` SFCs. |
 | `@zealakit/treeview-svelte` | `packages/svelte` | Svelte 5 runes; `.svelte` parts; `svelte-package`. |
 
-Each adapter declares the private core as a `devDependency`, imports it in source, and its build
-runs `scripts/vendor-core.mjs <adapter>`: the core `dist` is copied to `dist/vendor/core` and
-every `@zealakit/treeview` specifier in the emitted files is rewritten to the relative
-copy. A packed adapter therefore has no runtime dependency on core, and
-`check:vendored-core` fails if a raw specifier survives.
+Each adapter declares `@zealakit/treeview` and `@zealakit/ui-engine` as `peerDependencies`
+(and `@zealakit/treeview` as a workspace `devDependency` for local builds and tests).
 
 ## Engine usage map
 
@@ -43,17 +40,15 @@ Import only from the verified subpaths (`_plans-treeview/00-ui-engine-ref.md`):
 
 Do **not** write a second roving-focus, typeahead, Vietnamese folder, live region or layer stack.
 
-## MVP boundaries
+## Feature surface
 
 Implemented: flat/nested data, incremental flatten, expand/collapse, lazy loading with
 abort/retry, selection (none/single/multiple), tri-state checks (`all`/`leaves`/`parents`), pure
-move validation, optimistic keyboard move with revert, snapshot/restore, APG keyboard, typeahead,
-programmatic vanilla, React/Vue/Svelte wrappers, shared contract suite, inline rename,
-context-menu event, opt-in F6 region, examples.
-
-Deferred — never import or assume: pointer `/drag` (`createDragSession`, `createAutoScroll`,
-`getDropZone`), virtualization (`aria-activedescendant`, `createActiveDescendant`),
-`@zealakit/ui-engine/dnd`, RTL swap, filter, expand animation, benchmarks.
+move validation, optimistic pointer/keyboard DnD with revert, snapshot/restore, APG keyboard,
+typeahead, programmatic vanilla, React/Vue/Svelte wrappers, shared contract suite, inline rename,
+context-menu event, opt-in F6 region, Fenwick virtualization (`SizeIndex`, `aria-activedescendant`),
+RTL (`dir="auto"`/`"rtl"`), filtering (`hide`/`highlight`, diacritic folding), expand/collapse
+animation (`waitForExit`), examples.
 
 ## Invariants
 
@@ -73,10 +68,11 @@ Deferred — never import or assume: pointer `/drag` (`createDragSession`, `crea
 
 Run each command separately and record its exit code:
 
-`pnpm build`, `pnpm check:vendored-core`, `pnpm typecheck`, `pnpm test`, `pnpm test:step-1b`,
+`pnpm build`, `pnpm typecheck`, `pnpm test`, `pnpm test:step-1b`,
 `pnpm lint`, `pnpm format:check`, `pnpm check:engine-usage`, `pnpm check:dom-private`,
 `pnpm check:html-sinks`, `pnpm check:internal-leak`, `pnpm check:file-names`,
-`pnpm check:size-regression`, `pnpm check:isolation`, `pnpm test:scripts`, `pnpm readme:check`.
+`pnpm check:size-regression`, `pnpm check:isolation`, `pnpm check:local-engine`,
+`pnpm test:scripts`, `pnpm readme:check`.
 
 Examples build with `pnpm --filter @zealakit/treeview-<framework>-example build`. Browser work
 uses ui-engine's Playwright install (no network install).

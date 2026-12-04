@@ -11,12 +11,14 @@ import type {
 /** Every controlled field accepts a plain value, a ref or a getter. */
 export type UseTreeOptions<T> = Omit<
   TreeOptions<T>,
-  "items" | "expanded" | "selected" | "focused"
+  "items" | "expanded" | "selected" | "focused" | "checked" | "filterQuery"
 > & {
   readonly items: MaybeRefOrGetter<readonly T[]>;
   readonly expanded?: MaybeRefOrGetter<readonly TreeKey[] | undefined>;
   readonly selected?: MaybeRefOrGetter<readonly TreeKey[] | undefined>;
   readonly focused?: MaybeRefOrGetter<TreeKey | null | undefined>;
+  readonly checked?: MaybeRefOrGetter<readonly TreeKey[] | undefined>;
+  readonly filterQuery?: MaybeRefOrGetter<string | undefined>;
 };
 
 export type TreeHandle<T> = {
@@ -41,12 +43,16 @@ export function useTree<T>(options: UseTreeOptions<T>): TreeHandle<T> {
     expanded: expandedSource,
     selected: selectedSource,
     focused: focusedSource,
+    checked: checkedSource,
+    filterQuery: filterQuerySource,
     ...rest
   } = options;
 
   const expanded = readSource(expandedSource);
   const selected = readSource(selectedSource);
   const focused = readSource(focusedSource);
+  const checked = readSource(checkedSource);
+  const filterQuery = readSource(filterQuerySource);
 
   const controller = createTreeController<T>({
     ...rest,
@@ -54,6 +60,8 @@ export function useTree<T>(options: UseTreeOptions<T>): TreeHandle<T> {
     ...(expanded === undefined ? {} : { expanded }),
     ...(selected === undefined ? {} : { selected }),
     ...(focused === undefined ? {} : { focused }),
+    ...(checked === undefined ? {} : { checked }),
+    ...(filterQuery === undefined ? {} : { filterQuery }),
   });
 
   const version = shallowRef(0);
@@ -75,15 +83,23 @@ export function useTree<T>(options: UseTreeOptions<T>): TreeHandle<T> {
         readSource(expandedSource),
         readSource(selectedSource),
         readSource(focusedSource),
+        readSource(checkedSource),
+        readSource(filterQuerySource),
       ] as const,
     () => {
       const nextExpanded = readSource(expandedSource);
       const nextSelected = readSource(selectedSource);
       const nextFocused = readSource(focusedSource);
+      const nextChecked = readSource(checkedSource);
+      const nextFilterQuery = readSource(filterQuerySource);
       const sync: TreeStoreSync = {
         ...(nextExpanded === undefined ? {} : { expanded: nextExpanded }),
         ...(nextSelected === undefined ? {} : { selected: nextSelected }),
         ...(nextFocused === undefined ? {} : { focused: nextFocused }),
+        ...(nextChecked === undefined ? {} : { checked: nextChecked }),
+        ...(nextFilterQuery === undefined
+          ? {}
+          : { filterQuery: nextFilterQuery }),
       };
       controller.sync(sync);
     },

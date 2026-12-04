@@ -184,6 +184,8 @@ export const Tree = defineComponent({
       expanded: () => props.expanded,
       selected: () => props.selected,
       focused: () => props.focused,
+      checked: () => props.checked,
+      filterQuery: () => props.filterQuery,
     });
     const { controller, treeId, version } = handle;
 

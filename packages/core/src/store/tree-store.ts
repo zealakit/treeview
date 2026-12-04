@@ -37,6 +37,8 @@ export type TreeStoreSync = {
   readonly expanded?: readonly TreeKey[] | undefined;
   readonly selected?: readonly TreeKey[] | undefined;
   readonly focused?: TreeKey | null | undefined;
+  readonly checked?: readonly TreeKey[] | undefined;
+  readonly filterQuery?: string | undefined;
 };
 
 export type TreeStore<T> = {
@@ -49,6 +51,8 @@ export type TreeStore<T> = {
   readonly isSelected: (id: TreeKey) => boolean;
   readonly getExpandedIds: () => readonly TreeKey[];
   readonly getSelectedIds: () => readonly TreeKey[];
+  readonly getExpandedSet: () => ReadonlySet<TreeKey>;
+  readonly getSelectedSet: () => ReadonlySet<TreeKey>;
   readonly getFocusedId: () => TreeKey | null;
   readonly getVisibleIds: () => readonly TreeKey[];
   readonly expand: (id: TreeKey) => void;
@@ -187,6 +191,8 @@ export function createTreeStore<T>(
     isSelected: (id) => selected.has(id),
     getExpandedIds: () => ordered(expanded),
     getSelectedIds: () => ordered(selected),
+    getExpandedSet: () => expanded,
+    getSelectedSet: () => selected,
     getFocusedId: () => focused,
     getVisibleIds: () => [...flat.visible],
     expand(id) {

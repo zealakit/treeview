@@ -29,18 +29,26 @@ export function fullRecomputeVisible<T>(
   visibleIds: ReadonlySet<TreeKey> | null = null,
 ): TreeKey[] {
   const visible: TreeKey[] = [];
-  const walk = (id: TreeKey, seen: Set<TreeKey>): void => {
-    if (seen.has(id)) return;
+  const seen = new Set<TreeKey>();
+  const stack: TreeKey[] = [];
+  for (let i = model.roots.length - 1; i >= 0; i -= 1) {
+    const root = model.roots[i];
+    if (root !== undefined) stack.push(root);
+  }
+  while (stack.length > 0) {
+    const id = stack.pop();
+    if (id === undefined || seen.has(id)) continue;
     seen.add(id);
     const node = model.nodes.get(id);
-    if (node === undefined) return;
-    if (visibleIds !== null && !visibleIds.has(id)) return;
+    if (node === undefined) continue;
+    if (visibleIds !== null && !visibleIds.has(id)) continue;
     visible.push(id);
-    if (!expanded.has(id) || node.children === null) return;
-    for (const child of node.children) walk(child, seen);
-  };
-  const seen = new Set<TreeKey>();
-  for (const root of model.roots) walk(root, seen);
+    if (!expanded.has(id) || node.children === null) continue;
+    for (let i = node.children.length - 1; i >= 0; i -= 1) {
+      const child = node.children[i];
+      if (child !== undefined) stack.push(child);
+    }
+  }
   return visible;
 }
 
@@ -77,10 +85,11 @@ export function getIndex<T>(
     if (key === undefined) continue;
     flat.indexOf.set(key, index);
     if (key === id) {
-      flat.dirtyFrom = Math.min(flat.dirtyFrom, index);
+      flat.dirtyFrom = index + 1;
       return index;
     }
   }
+  flat.dirtyFrom = flat.visible.length;
   void model;
   return -1;
 }
@@ -105,7 +114,7 @@ export function spliceExpand<T>(
   if (inserted.length === 0) return;
   flat.visible.splice(index + 1, 0, ...inserted);
   reindex(flat, index + 1);
-  flat.dirtyFrom = Math.min(flat.dirtyFrom, index + 1);
+  flat.dirtyFrom = flat.visible.length;
 }
 
 /** Remove every visible descendant of `id` (TV-FLAT-2). */
@@ -131,7 +140,7 @@ export function spliceCollapse<T>(
   const removed = flat.visible.splice(index + 1, end - index - 1);
   for (const removedId of removed) flat.indexOf.delete(removedId);
   reindex(flat, index + 1);
-  flat.dirtyFrom = Math.min(flat.dirtyFrom, index + 1);
+  flat.dirtyFrom = flat.visible.length;
 }
 
 /** Rewrite the cached indexes from `from` to the end after a splice. */
@@ -150,18 +159,26 @@ function collectVisibleChildren<T>(
 ): TreeKey[] {
   if (children === null) return [];
   const collected: TreeKey[] = [];
-  const walk = (id: TreeKey, seen: Set<TreeKey>): void => {
-    if (seen.has(id)) return;
+  const seen = new Set<TreeKey>();
+  const stack: TreeKey[] = [];
+  for (let i = children.length - 1; i >= 0; i -= 1) {
+    const child = children[i];
+    if (child !== undefined) stack.push(child);
+  }
+  while (stack.length > 0) {
+    const id = stack.pop();
+    if (id === undefined || seen.has(id)) continue;
     seen.add(id);
     const node = model.nodes.get(id);
-    if (node === undefined) return;
-    if (flatVisible !== null && !flatVisible.has(id)) return;
+    if (node === undefined) continue;
+    if (flatVisible !== null && !flatVisible.has(id)) continue;
     collected.push(id);
-    if (!expanded.has(id) || node.children === null) return;
-    for (const child of node.children) walk(child, seen);
-  };
-  const seen = new Set<TreeKey>();
-  for (const child of children) walk(child, seen);
+    if (!expanded.has(id) || node.children === null) continue;
+    for (let i = node.children.length - 1; i >= 0; i -= 1) {
+      const child = node.children[i];
+      if (child !== undefined) stack.push(child);
+    }
+  }
   return collected;
 }
 
