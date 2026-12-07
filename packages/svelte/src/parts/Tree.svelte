@@ -30,6 +30,7 @@
     selected = $bindable(undefined),
     checked = $bindable(undefined),
     focused,
+    filterQuery,
     onExpandedChange,
     onSelectedChange,
     onCheckedChange,
@@ -50,6 +51,7 @@
     selected,
     checked,
     focused,
+    filterQuery,
   }));
 
   const coreOptions: TreeOptions<T> = {
@@ -71,6 +73,9 @@
     ...(initial.selected === undefined ? {} : { selected: initial.selected }),
     ...(initial.checked === undefined ? {} : { checked: initial.checked }),
     ...(initial.focused === undefined ? {} : { focused: initial.focused }),
+    ...(initial.filterQuery === undefined
+      ? {}
+      : { filterQuery: initial.filterQuery }),
   };
 
   const tree = createTree<T>(coreOptions, treeId);
@@ -87,6 +92,8 @@
       ...(expanded === undefined ? {} : { expanded }),
       ...(selected === undefined ? {} : { selected }),
       ...(focused === undefined ? {} : { focused }),
+      ...(checked === undefined ? {} : { checked }),
+      ...(filterQuery === undefined ? {} : { filterQuery }),
     };
     tree.sync(next);
   });

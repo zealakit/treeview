@@ -1,6 +1,6 @@
 {
   "name": "treeview",
-  "version": "1.0.0-beta.2",
+  "version": "1.0.0-beta.3",
   "private": true,
   "description": "Accessible, zero-dependency headless tree view primitives.",
   "keywords": [
@@ -49,6 +49,7 @@
     "size:baseline": "node scripts/check-size-regression.mjs --write",
     "check:isolation": "node scripts/check-isolation.mjs",
     "check:local-engine": "node scripts/check-local-engine.mjs",
+    "check:engine-peer": "node scripts/check-local-engine.mjs",
     "check": "pnpm build && pnpm typecheck && pnpm test && pnpm test:step-1b && pnpm lint && pnpm format:check && pnpm check:engine-usage && pnpm check:dom-private && pnpm check:html-sinks && pnpm check:internal-leak && pnpm check:file-names && pnpm check:size-regression && pnpm check:isolation && pnpm test:scripts",
     "clean": "pnpm -r exec rm -rf dist .next && rm -rf artifacts",
     "dev:vanilla": "pnpm --filter @zealakit/treeview-vanilla-example run dev",
@@ -69,9 +70,9 @@
     "monitor": "node --strip-types monitor/server.ts"
   },
   "devDependencies": {
-    "@types/node": "^24.19.0",
-    "oxfmt": "0.79.0",
-    "oxlint": "1.94.0",
+    "@types/node": "^26.6.11",
+    "oxfmt": "0.81.0",
+    "oxlint": "1.96.0",
     "typescript": "^6.0.3"
   }
 }

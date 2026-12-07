@@ -36,7 +36,7 @@
 
   $effect(() => {
     void tick;
-    void tree.tree.rows;
+    void tree.tree.version;
     void tree.tree.rowCount;
     const node = element;
     if (node === null) return;
@@ -66,9 +66,9 @@
     ) as unknown as HTMLAttributes<HTMLDivElement>,
   );
   const renderRow = $derived(tree.renderRow);
-  const childRows = $derived.by((): TreeRow<T>[] => {
-    if (!row.expanded || !row.hasChildren) return [];
-    return tree.tree.rows.filter((child) => child.parentId === row.id);
+  const childRows = $derived.by((): readonly TreeRow<T>[] => {
+    if (!row.expanded || !row.hasChildren || tree.virtual === true) return [];
+    return tree.tree.getChildRows(row.id);
   });
 
   let renderGroup = $state(untrack(() => row.expanded));

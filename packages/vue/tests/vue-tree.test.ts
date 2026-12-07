@@ -82,6 +82,64 @@ test("[TV-ADP-1] asChild clones one child, merges class and keeps user-first eve
   container.remove();
 });
 
+test("[TEST-TV-03] controlled checked and filterQuery props sync after initial mount", async () => {
+  const checked = ref<readonly TreeKey[]>([]);
+  const filterQuery = ref("");
+
+  const Root = defineComponent({
+    setup() {
+      return () =>
+        h(
+          Tree,
+          {
+            ...treeProps(ITEMS),
+            checkable: true,
+            checked: checked.value,
+            onCheckedChange: (ids: readonly TreeKey[]) => {
+              checked.value = ids;
+            },
+            filterQuery: filterQuery.value,
+            onFilterQueryChange: (q: string) => {
+              filterQuery.value = q;
+            },
+          },
+          {
+            default: () => [
+              h(TreeItems, null, {
+                default: ({ row }: { row: TreeRow<unknown> }) =>
+                  h(
+                    TreeItem,
+                    { row, key: String(row.id) },
+                    { default: () => rowContent(row as TreeRow<Item>) },
+                  ),
+              }),
+            ],
+          },
+        );
+    },
+  });
+
+  const container = document.createElement("div");
+  document.body.append(container);
+  const wrapper = mount(Root, { attachTo: container });
+  await nextTick();
+  assert.equal(container.querySelectorAll('[role="treeitem"]').length, 2);
+
+  checked.value = ["b"];
+  await nextTick();
+  await nextTick();
+  const rows = container.querySelectorAll('[role="treeitem"]');
+  assert.equal(rows[1]?.getAttribute("aria-checked"), "true");
+
+  filterQuery.value = "Beta";
+  await nextTick();
+  await nextTick();
+  assert.equal(container.querySelectorAll('[role="treeitem"]').length, 1);
+
+  wrapper.unmount();
+  container.remove();
+});
+
 test("[TV-CTRL-1] controlled expanded waits for the prop before expanding", async () => {
   const expanded = ref<readonly TreeKey[]>([]);
   const updates: (readonly TreeKey[])[] = [];
@@ -143,6 +201,64 @@ test("[TV-CTRL-1] controlled expanded waits for the prop before expanding", asyn
   container.remove();
 });
 
+test("[TEST-TV-03] controlled checked and filterQuery props sync after initial mount", async () => {
+  const checked = ref<readonly TreeKey[]>([]);
+  const filterQuery = ref("");
+
+  const Root = defineComponent({
+    setup() {
+      return () =>
+        h(
+          Tree,
+          {
+            ...treeProps(ITEMS),
+            checkable: true,
+            checked: checked.value,
+            onCheckedChange: (ids: readonly TreeKey[]) => {
+              checked.value = ids;
+            },
+            filterQuery: filterQuery.value,
+            onFilterQueryChange: (q: string) => {
+              filterQuery.value = q;
+            },
+          },
+          {
+            default: () => [
+              h(TreeItems, null, {
+                default: ({ row }: { row: TreeRow<unknown> }) =>
+                  h(
+                    TreeItem,
+                    { row, key: String(row.id) },
+                    { default: () => rowContent(row as TreeRow<Item>) },
+                  ),
+              }),
+            ],
+          },
+        );
+    },
+  });
+
+  const container = document.createElement("div");
+  document.body.append(container);
+  const wrapper = mount(Root, { attachTo: container });
+  await nextTick();
+  assert.equal(container.querySelectorAll('[role="treeitem"]').length, 2);
+
+  checked.value = ["b"];
+  await nextTick();
+  await nextTick();
+  const rows = container.querySelectorAll('[role="treeitem"]');
+  assert.equal(rows[1]?.getAttribute("aria-checked"), "true");
+
+  filterQuery.value = "Beta";
+  await nextTick();
+  await nextTick();
+  assert.equal(container.querySelectorAll('[role="treeitem"]').length, 1);
+
+  wrapper.unmount();
+  container.remove();
+});
+
 test("[TV-ADP-1] a new items ref reaches the controller", async () => {
   const items = ref<readonly Item[]>([{ id: "a", label: "Alpha" }]);
 
@@ -175,6 +291,64 @@ test("[TV-ADP-1] a new items ref reaches the controller", async () => {
   await nextTick();
   assert.equal(container.querySelector('[id$="-n-sa"]'), null);
   assert.ok(container.querySelector('[id$="-n-sb"]'));
+
+  wrapper.unmount();
+  container.remove();
+});
+
+test("[TEST-TV-03] controlled checked and filterQuery props sync after initial mount", async () => {
+  const checked = ref<readonly TreeKey[]>([]);
+  const filterQuery = ref("");
+
+  const Root = defineComponent({
+    setup() {
+      return () =>
+        h(
+          Tree,
+          {
+            ...treeProps(ITEMS),
+            checkable: true,
+            checked: checked.value,
+            onCheckedChange: (ids: readonly TreeKey[]) => {
+              checked.value = ids;
+            },
+            filterQuery: filterQuery.value,
+            onFilterQueryChange: (q: string) => {
+              filterQuery.value = q;
+            },
+          },
+          {
+            default: () => [
+              h(TreeItems, null, {
+                default: ({ row }: { row: TreeRow<unknown> }) =>
+                  h(
+                    TreeItem,
+                    { row, key: String(row.id) },
+                    { default: () => rowContent(row as TreeRow<Item>) },
+                  ),
+              }),
+            ],
+          },
+        );
+    },
+  });
+
+  const container = document.createElement("div");
+  document.body.append(container);
+  const wrapper = mount(Root, { attachTo: container });
+  await nextTick();
+  assert.equal(container.querySelectorAll('[role="treeitem"]').length, 2);
+
+  checked.value = ["b"];
+  await nextTick();
+  await nextTick();
+  const rows = container.querySelectorAll('[role="treeitem"]');
+  assert.equal(rows[1]?.getAttribute("aria-checked"), "true");
+
+  filterQuery.value = "Beta";
+  await nextTick();
+  await nextTick();
+  assert.equal(container.querySelectorAll('[role="treeitem"]').length, 1);
 
   wrapper.unmount();
   container.remove();
@@ -243,6 +417,64 @@ test("[TV-ANIM-1] collapsing group keeps children mounted while closing", async 
   await new Promise((resolve) => setTimeout(resolve, 10));
   await nextTick();
   assert.equal(container.querySelector('[role="group"]'), null);
+
+  wrapper.unmount();
+  container.remove();
+});
+
+test("[TEST-TV-03] controlled checked and filterQuery props sync after initial mount", async () => {
+  const checked = ref<readonly TreeKey[]>([]);
+  const filterQuery = ref("");
+
+  const Root = defineComponent({
+    setup() {
+      return () =>
+        h(
+          Tree,
+          {
+            ...treeProps(ITEMS),
+            checkable: true,
+            checked: checked.value,
+            onCheckedChange: (ids: readonly TreeKey[]) => {
+              checked.value = ids;
+            },
+            filterQuery: filterQuery.value,
+            onFilterQueryChange: (q: string) => {
+              filterQuery.value = q;
+            },
+          },
+          {
+            default: () => [
+              h(TreeItems, null, {
+                default: ({ row }: { row: TreeRow<unknown> }) =>
+                  h(
+                    TreeItem,
+                    { row, key: String(row.id) },
+                    { default: () => rowContent(row as TreeRow<Item>) },
+                  ),
+              }),
+            ],
+          },
+        );
+    },
+  });
+
+  const container = document.createElement("div");
+  document.body.append(container);
+  const wrapper = mount(Root, { attachTo: container });
+  await nextTick();
+  assert.equal(container.querySelectorAll('[role="treeitem"]').length, 2);
+
+  checked.value = ["b"];
+  await nextTick();
+  await nextTick();
+  const rows = container.querySelectorAll('[role="treeitem"]');
+  assert.equal(rows[1]?.getAttribute("aria-checked"), "true");
+
+  filterQuery.value = "Beta";
+  await nextTick();
+  await nextTick();
+  assert.equal(container.querySelectorAll('[role="treeitem"]').length, 1);
 
   wrapper.unmount();
   container.remove();

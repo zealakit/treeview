@@ -15,7 +15,7 @@ render ARIA and `data-*` state and leave styling to you.
 pnpm add @zealakit/treeview @zealakit/treeview-vue @zealakit/ui-engine
 ```
 
-Vue 3.5+ is supported (`@zealakit/ui-engine` `^1.0.0-beta.1`).
+Vue 3.5+ is supported (`@zealakit/ui-engine` `^1.0.0-beta.2`).
 
 ## Quick start
 

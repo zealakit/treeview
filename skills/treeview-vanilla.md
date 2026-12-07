@@ -3,7 +3,7 @@
 Use `createTree(root, options)` from `@zealakit/treeview-vanilla`. The adapter is programmatic
 only; it does not scan DOM attributes.
 
-1. Install `@zealakit/treeview-vanilla` and the exact peer `@zealakit/ui-engine@1.0.0-beta.1`.
+1. Install `@zealakit/treeview-vanilla`, `@zealakit/treeview` and the peer `@zealakit/ui-engine@^1.0.0-beta.2`.
 2. Create the tree with `renderRow(row, element, ctx)`. Call `ctx.part(name, el)` for
    `toggle`, `checkbox`, `label`, `status`, `action`, `rename-input` and `rename-error`.
 3. Own the CSS: style `[data-slot="tree-item"]`, `data-selected`, `data-checked`,

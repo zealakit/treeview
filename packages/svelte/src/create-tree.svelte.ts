@@ -18,6 +18,8 @@ export type TreeHandle<T> = {
   readonly treeId: string;
   readonly rows: readonly TreeRow<T>[];
   readonly rowCount: number;
+  readonly version: number;
+  readonly getChildRows: (parentId: TreeKey | null) => readonly TreeRow<T>[];
   readonly renamingId: TreeKey | null;
   readonly renameError: string | null;
   readonly focusedId: TreeKey | null;
@@ -41,7 +43,9 @@ export function createTree<T>(
   const controller = createTreeController(options);
 
   let rows = $state.raw<TreeRow<T>[]>([]);
+  let childrenMap = $state.raw<Map<TreeKey | null, TreeRow<T>[]>>(new Map());
   let rowCount = $state(0);
+  let version = $state(0);
   let renamingId = $state<TreeKey | null>(null);
   let renameError = $state<string | null>(null);
   let focusedId = $state<TreeKey | null>(null);
@@ -49,21 +53,49 @@ export function createTree<T>(
   let selectedIds = $state.raw<TreeKey[]>([]);
   let checkedIds = $state.raw<TreeKey[]>([]);
 
-  const refresh = (): void => {
+  const isVirtual = options.virtualize !== undefined;
+
+  const materializeRows = (): {
+    nextRows: TreeRow<T>[];
+    nextChildren: Map<TreeKey | null, TreeRow<T>[]>;
+  } => {
     const visible = controller.getVisibleIds();
     const nextRows: TreeRow<T>[] = [];
+    const nextChildren = new Map<TreeKey | null, TreeRow<T>[]>();
     for (const id of visible) {
       const row = controller.getRow(id);
-      if (row !== null) nextRows.push(row);
+      if (row !== null) {
+        nextRows.push(row);
+        let list = nextChildren.get(row.parentId);
+        if (list === undefined) {
+          list = [];
+          nextChildren.set(row.parentId, list);
+        }
+        list.push(row);
+      }
     }
-    rows = nextRows;
+    return { nextRows, nextChildren };
+  };
+
+  const refresh = (): void => {
+    version += 1;
+    if (isVirtual) {
+      rows = [];
+      childrenMap = new Map();
+    } else {
+      const { nextRows, nextChildren } = materializeRows();
+      rows = nextRows;
+      childrenMap = nextChildren;
+    }
     rowCount = controller.getRowCount();
     renamingId = controller.getRenamingId();
     renameError = controller.getRenameError();
     focusedId = controller.getFocusedId();
-    expandedIds = [...controller.getExpandedIds()];
-    selectedIds = [...controller.getSelectedIds()];
-    checkedIds = [...controller.getCheckedIds()];
+    if (!isVirtual) {
+      expandedIds = [...controller.getExpandedIds()];
+      selectedIds = [...controller.getSelectedIds()];
+      checkedIds = [...controller.getCheckedIds()];
+    }
   };
 
   refresh();
@@ -82,11 +114,15 @@ export function createTree<T>(
     controller,
     treeId,
     get rows() {
-      return rows;
+      return isVirtual ? materializeRows().nextRows : rows;
     },
     get rowCount() {
       return rowCount;
     },
+    get version() {
+      return version;
+    },
+    getChildRows: (parentId) => childrenMap.get(parentId) ?? [],
     get renamingId() {
       return renamingId;
     },

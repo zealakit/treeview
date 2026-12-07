@@ -31,6 +31,11 @@ export type CheckStateStore<T> = {
   readonly setChecked: (id: TreeKey, checked: boolean) => void;
   readonly toggleCheck: (id: TreeKey) => void;
   readonly applyInitialChecked: (ids: readonly TreeKey[]) => void;
+  readonly setCheckedIds: (ids: readonly TreeKey[]) => boolean;
+  readonly replaceState: (
+    nextOwn: ReadonlyMap<TreeKey, boolean>,
+    nextPending: ReadonlySet<TreeKey>,
+  ) => void;
   /** Called after lazy children are attached, before their aggregate is rebuilt. */
   readonly onChildrenLoaded: (parentId: TreeKey) => void;
   readonly forget: (ids: Iterable<TreeKey>) => void;
@@ -98,13 +103,31 @@ export function createCheckState<T>(
   };
 
   const recomputeSubtree = (id: TreeKey): void => {
-    const node = model.nodes.get(id);
-    if (node === undefined || node.children === null) return;
-    for (const childId of node.children) {
-      const child = model.nodes.get(childId);
-      if (child !== undefined && !isLeafLike(child)) recomputeSubtree(childId);
+    const seen = new Set<TreeKey>();
+    const stack: { readonly id: TreeKey; readonly visited: boolean }[] = [
+      { id, visited: false },
+    ];
+    while (stack.length > 0) {
+      const frame = stack.pop();
+      if (frame === undefined) continue;
+      const node = model.nodes.get(frame.id);
+      if (node === undefined || node.children === null) continue;
+      if (frame.visited) {
+        if (!isLeafLike(node)) recomputeAgg(frame.id);
+        continue;
+      }
+      if (seen.has(frame.id)) continue;
+      seen.add(frame.id);
+      stack.push({ id: frame.id, visited: true });
+      for (let i = node.children.length - 1; i >= 0; i -= 1) {
+        const childId = node.children[i];
+        if (childId === undefined) continue;
+        const child = model.nodes.get(childId);
+        if (child !== undefined && !isLeafLike(child)) {
+          stack.push({ id: childId, visited: false });
+        }
+      }
     }
-    recomputeAgg(id);
   };
 
   const recomputeAncestors = (id: TreeKey): void => {
@@ -127,18 +150,20 @@ export function createCheckState<T>(
       if (cascade) recomputeAncestors(id);
       return;
     }
-    const apply = (current: TreeKey, seen: Set<TreeKey>): void => {
-      if (seen.has(current)) return;
+    const seen = new Set<TreeKey>();
+    const stack: TreeKey[] = [id];
+    while (stack.length > 0) {
+      const current = stack.pop();
+      if (current === undefined || seen.has(current)) continue;
       seen.add(current);
       const entry = model.nodes.get(current);
-      if (entry === undefined || isDisabled(current)) return;
+      if (entry === undefined || isDisabled(current)) continue;
       if (isLeafLike(entry)) {
         setOwn(current, checked);
-        return;
+        continue;
       }
-      for (const child of entry.children ?? []) apply(child, seen);
-    };
-    apply(id, new Set());
+      for (const child of entry.children ?? []) stack.push(child);
+    }
     recomputeSubtree(id);
     recomputeAncestors(id);
   };
@@ -189,11 +214,18 @@ export function createCheckState<T>(
     which: CheckStrategy = strategy,
   ): readonly TreeKey[] => {
     const result: TreeKey[] = [];
-    const walk = (id: TreeKey, seen: Set<TreeKey>): void => {
-      if (seen.has(id)) return;
+    const seen = new Set<TreeKey>();
+    const stack: TreeKey[] = [];
+    for (let i = model.roots.length - 1; i >= 0; i -= 1) {
+      const root = model.roots[i];
+      if (root !== undefined) stack.push(root);
+    }
+    while (stack.length > 0) {
+      const id = stack.pop();
+      if (id === undefined || seen.has(id)) continue;
       seen.add(id);
       const node = model.nodes.get(id);
-      if (node === undefined) return;
+      if (node === undefined) continue;
       const state = derive(id);
       const leafLike = node.children === null || node.children.length === 0;
       if (state === "checked") {
@@ -201,25 +233,74 @@ export function createCheckState<T>(
         else if (which === "leaves" && leafLike) result.push(id);
         else if (which === "parents" && !leafLike) result.push(id);
       }
-      if (node.children === null) return;
-      for (const child of node.children) walk(child, seen);
-    };
-    const seen = new Set<TreeKey>();
-    for (const root of model.roots) walk(root, seen);
+      if (node.children === null) continue;
+      for (let i = node.children.length - 1; i >= 0; i -= 1) {
+        const child = node.children[i];
+        if (child !== undefined) stack.push(child);
+      }
+    }
     return result;
   };
 
-  // Initial aggregate for every loaded parent (bottom-up).
-  const initialise = (id: TreeKey, seen: Set<TreeKey>): void => {
-    if (seen.has(id)) return;
-    seen.add(id);
-    const node = model.nodes.get(id);
-    if (node === undefined || node.children === null) return;
-    for (const child of node.children) initialise(child, seen);
-    if (!isLeafLike(node)) recomputeAgg(id);
+  const recomputeAll = (): void => {
+    const seenIds = new Set<TreeKey>();
+    const stack: { readonly id: TreeKey; readonly visited: boolean }[] = [];
+    for (let i = model.roots.length - 1; i >= 0; i -= 1) {
+      const root = model.roots[i];
+      if (root !== undefined) stack.push({ id: root, visited: false });
+    }
+    while (stack.length > 0) {
+      const frame = stack.pop();
+      if (frame === undefined) continue;
+      const node = model.nodes.get(frame.id);
+      if (node === undefined || node.children === null) continue;
+      if (frame.visited) {
+        if (!isLeafLike(node)) recomputeAgg(frame.id);
+        continue;
+      }
+      if (seenIds.has(frame.id)) continue;
+      seenIds.add(frame.id);
+      stack.push({ id: frame.id, visited: true });
+      for (let i = node.children.length - 1; i >= 0; i -= 1) {
+        const child = node.children[i];
+        if (child !== undefined) stack.push({ id: child, visited: false });
+      }
+    }
   };
-  const seen = new Set<TreeKey>();
-  for (const root of model.roots) initialise(root, seen);
+
+  // Initial aggregate for every loaded parent (bottom-up).
+  recomputeAll();
+
+  const replaceState = (
+    nextOwn: ReadonlyMap<TreeKey, boolean>,
+    nextPending: ReadonlySet<TreeKey>,
+  ): void => {
+    ownChecked.clear();
+    for (const [k, v] of nextOwn) ownChecked.set(k, v);
+    pendingChecked.clear();
+    for (const k of nextPending) pendingChecked.add(k);
+    agg.clear();
+    recomputeAll();
+  };
+
+  const setCheckedIds = (ids: readonly TreeKey[]): boolean => {
+    const prevOwn = new Map(ownChecked);
+    const prevPending = new Set(pendingChecked);
+    ownChecked.clear();
+    pendingChecked.clear();
+    agg.clear();
+    applyInitialChecked(ids);
+    recomputeAll();
+    if (ownChecked.size !== prevOwn.size) return true;
+    if (pendingChecked.size !== prevPending.size) return true;
+    for (const [k, v] of ownChecked) {
+      if (prevOwn.get(k) !== v) return true;
+    }
+    for (const k of pendingChecked) {
+      if (!prevPending.has(k)) return true;
+    }
+    return false;
+  };
 
   return {
     model,
@@ -233,19 +314,10 @@ export function createCheckState<T>(
     setChecked,
     toggleCheck,
     applyInitialChecked,
+    setCheckedIds,
+    replaceState,
     onChildrenLoaded,
-    recomputeAll() {
-      const walk = (id: TreeKey, seen: Set<TreeKey>): void => {
-        if (seen.has(id)) return;
-        seen.add(id);
-        const node = model.nodes.get(id);
-        if (node === undefined || node.children === null) return;
-        for (const child of node.children) walk(child, seen);
-        if (!isLeafLike(node)) recomputeAgg(id);
-      };
-      const seenIds = new Set<TreeKey>();
-      for (const root of model.roots) walk(root, seenIds);
-    },
+    recomputeAll,
     forget(ids) {
       for (const id of ids) {
         ownChecked.delete(id);

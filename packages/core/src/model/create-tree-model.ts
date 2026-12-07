@@ -95,18 +95,31 @@ function buildNested<T>(
   nodes: Map<TreeKey, NodeRecord<T>>,
   roots: TreeKey[],
 ): void {
-  const visit = (
-    item: T,
-    parentId: TreeKey | null,
-    depth: number,
-  ): TreeKey | null => {
+  type Frame = {
+    readonly item: T;
+    readonly parentId: TreeKey | null;
+    readonly depth: number;
+    readonly parentNode: NodeRecord<T> | null;
+  };
+  const stack: Frame[] = [];
+  for (let i = items.length - 1; i >= 0; i -= 1) {
+    const item = items[i];
+    if (item !== undefined) {
+      stack.push({ item, parentId: null, depth: 0, parentNode: null });
+    }
+  }
+
+  while (stack.length > 0) {
+    const frame = stack.pop();
+    if (frame === undefined) continue;
+    const { item, parentId, depth, parentNode } = frame;
     const id = getId(item);
     if (nodes.has(id)) {
       model.warnOnce(
         `duplicate:${String(id)}`,
         `TreeView: duplicate node id ${JSON.stringify(id)} was ignored (TV-DATA-1).`,
       );
-      return null;
+      continue;
     }
     const node: NodeRecord<T> = {
       id,
@@ -117,6 +130,11 @@ function buildNested<T>(
       loadState: "loaded",
     };
     nodes.set(id, node);
+    if (parentNode === null) {
+      roots.push(id);
+    } else if (parentNode.children !== null) {
+      parentNode.children.push(id);
+    }
 
     const kids = getChildren(item);
     if (kids === null || kids === undefined) {
@@ -125,21 +143,20 @@ function buildNested<T>(
         node.children = null;
         node.loadState = "unloaded";
       }
-      return id;
+      continue;
     }
 
-    const childIds: TreeKey[] = [];
-    for (const child of kids) {
-      const childId = visit(child, id, depth + 1);
-      if (childId !== null) childIds.push(childId);
+    for (let i = kids.length - 1; i >= 0; i -= 1) {
+      const child = kids[i];
+      if (child !== undefined) {
+        stack.push({
+          item: child,
+          parentId: id,
+          depth: depth + 1,
+          parentNode: node,
+        });
+      }
     }
-    node.children = childIds;
-    return id;
-  };
-
-  for (const item of items) {
-    const id = visit(item, null, 0);
-    if (id !== null) roots.push(id);
   }
 }
 
@@ -213,16 +230,40 @@ function buildFlat<T>(
     return;
   }
 
+  const toPromote = new Set<TreeKey>();
+  const color = new Map<TreeKey, 1 | 2>();
   for (const id of unreachable) {
-    const node = nodes.get(id);
-    if (node === undefined) continue;
-    if (node.parentId !== null) {
-      const parent = nodes.get(node.parentId);
+    if (color.has(id)) continue;
+    const path: TreeKey[] = [];
+    let cur: TreeKey | null = id;
+    while (cur !== null && nodes.has(cur) && !color.has(cur)) {
+      color.set(cur, 1);
+      path.push(cur);
+      cur = nodes.get(cur)?.parentId ?? null;
+    }
+    if (cur !== null && !nodes.has(cur)) {
+      const orphanRoot = path[path.length - 1];
+      if (orphanRoot !== undefined) toPromote.add(orphanRoot);
+    } else if (cur !== null && color.get(cur) === 1) {
+      const cycleStart = path.indexOf(cur);
+      for (let i = cycleStart; i < path.length; i += 1) {
+        const cycleNode = path[i];
+        if (cycleNode !== undefined) toPromote.add(cycleNode);
+      }
+    }
+    for (const visited of path) color.set(visited, 2);
+  }
+
+  for (const id of toPromote) {
+    const rootNode = nodes.get(id);
+    if (rootNode === undefined) continue;
+    if (rootNode.parentId !== null) {
+      const parent = nodes.get(rootNode.parentId);
       if (parent?.children !== null && parent?.children !== undefined) {
         parent.children = parent.children.filter((child) => child !== id);
       }
     }
-    node.parentId = null;
+    rootNode.parentId = null;
     roots.push(id);
   }
 }
@@ -231,15 +272,25 @@ function assignDepth<T>(
   nodes: Map<TreeKey, NodeRecord<T>>,
   roots: readonly TreeKey[],
 ): void {
-  const walk = (id: TreeKey, level: number, seen: Set<TreeKey>): void => {
-    if (seen.has(id)) return;
-    seen.add(id);
-    const node = nodes.get(id);
-    if (node === undefined) return;
-    node.depth = level;
-    if (node.children === null) return;
-    for (const child of node.children) walk(child, level + 1, seen);
-  };
   const seen = new Set<TreeKey>();
-  for (const root of roots) walk(root, 0, seen);
+  const stack: { readonly id: TreeKey; readonly level: number }[] = [];
+  for (let i = roots.length - 1; i >= 0; i -= 1) {
+    const root = roots[i];
+    if (root !== undefined) stack.push({ id: root, level: 0 });
+  }
+  while (stack.length > 0) {
+    const entry = stack.pop();
+    if (entry === undefined || seen.has(entry.id)) continue;
+    seen.add(entry.id);
+    const node = nodes.get(entry.id);
+    if (node === undefined) continue;
+    node.depth = entry.level;
+    if (node.children === null) continue;
+    for (let i = node.children.length - 1; i >= 0; i -= 1) {
+      const child = node.children[i];
+      if (child !== undefined) {
+        stack.push({ id: child, level: entry.level + 1 });
+      }
+    }
+  }
 }

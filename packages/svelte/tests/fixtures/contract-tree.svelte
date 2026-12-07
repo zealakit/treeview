@@ -24,6 +24,8 @@
     defaultExpanded?: readonly string[];
     selectionMode?: "none" | "single" | "multiple";
     checkable?: boolean;
+    checked?: readonly string[];
+    onCheckedChange?: (ids: readonly (string | number)[]) => void;
     draggable?: boolean;
     filterQuery?: string;
     onRename?: (id: string, name: string) => boolean;
@@ -41,6 +43,8 @@
     defaultExpanded,
     selectionMode,
     checkable,
+    checked,
+    onCheckedChange,
     draggable,
     filterQuery,
     onRename,
@@ -59,6 +63,8 @@
     item.lazy === true ? null : (item.children ?? [])}
   isDisabled={(item: Item) => item.disabled === true}
   checkable={checkable === true ? true : undefined}
+  {checked}
+  {onCheckedChange}
   {selectionMode}
   {defaultExpanded}
   {draggable}

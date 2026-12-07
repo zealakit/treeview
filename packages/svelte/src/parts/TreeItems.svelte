@@ -1,4 +1,5 @@
 <script lang="ts" generics="T">
+  import type { TreeRow } from "@zealakit/treeview";
   import { getTreeContext, setTreeContext } from "../tree-context.js";
   import type { TreeItemsProps } from "../tree-types.js";
 
@@ -43,17 +44,23 @@
     };
   });
 
-  const roots = $derived(context.tree.rows.filter((row) => row.level === 1));
-  const range = $derived(
-    virtual ? context.controller.getVirtualRange(scrollTop, viewport) : null,
-  );
-  const windowRows = $derived(
-    range === null
-      ? []
-      : context.tree.rows.filter(
-          (row) => row.index >= range.start && row.index < range.end,
-        ),
-  );
+  const roots = $derived(virtual ? [] : context.tree.getChildRows(null));
+  const range = $derived.by(() => {
+    if (!virtual) return null;
+    void context.tree.version;
+    return context.controller.getVirtualRange(scrollTop, viewport);
+  });
+  const windowRows = $derived.by(() => {
+    if (range === null) return [];
+    void context.tree.version;
+    const out: TreeRow<T>[] = [];
+    const end = Math.min(range.end, context.tree.rowCount);
+    for (let i = range.start; i < end; i += 1) {
+      const row = context.controller.getRowAt(i);
+      if (row !== null) out.push(row);
+    }
+    return out;
+  });
 </script>
 
 {#if range !== null}
