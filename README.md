@@ -24,7 +24,7 @@ Accessible, zero-dependency headless tree view primitives for React, Vue, Svelte
 | `@zealakit/treeview-svelte` | Svelte 5 | [README](https://github.com/zealakit/treeview/blob/main/packages/svelte/README.md) |
 | `@zealakit/treeview-vanilla` | Vanilla JS | [README](https://github.com/zealakit/treeview/blob/main/packages/vanilla/README.md) |
 
-Every adapter pairs with `@zealakit/treeview` and `@zealakit/ui-engine` (`^1.0.0-beta.1`), or you can install `@zealakit/treeview` + `@zealakit/ui-engine` directly for headless usage.
+Every adapter pairs with `@zealakit/treeview` and `@zealakit/ui-engine` (`^1.0.0-beta.2`), or you can install `@zealakit/treeview` + `@zealakit/ui-engine` directly for headless usage.
 
 ## Installation
 

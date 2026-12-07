@@ -4,7 +4,7 @@ Use `useTree` and the component parts from `@zealakit/treeview-vue`. The package
 SFCs; parts are `defineComponent` + `h()`.
 
 1. Install `@zealakit/treeview-vue`, `@zealakit/treeview`, Vue 3.5+ and the peer
-   `@zealakit/ui-engine@^1.0.0-beta.1`.
+   `@zealakit/ui-engine@^1.0.0-beta.2`.
 2. Render `<Tree>` with the tree options and a `renderRow` slot/render function; `<TreeItems>`
    provides the default scoped slot `#default="{ row }"`.
 3. Use `useTree(options)` when you need the controller; it uses `useId()` for deterministic SSR

@@ -14,7 +14,7 @@
 pnpm add @zealakit/treeview @zealakit/treeview-vue @zealakit/ui-engine
 ```
 
-支持 Vue 3.5+（`@zealakit/ui-engine` `^1.0.0-beta.1`）。
+支持 Vue 3.5+（`@zealakit/ui-engine` `^1.0.0-beta.2`）。
 
 ## Quick start
 

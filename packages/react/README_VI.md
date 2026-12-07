@@ -14,7 +14,7 @@ Các thành phần tree view headless cho React. `useTree` quản lý controller
 pnpm add @zealakit/treeview @zealakit/treeview-react @zealakit/ui-engine
 ```
 
-Hỗ trợ React 18 và 19 (`@zealakit/ui-engine` `^1.0.0-beta.1`).
+Hỗ trợ React 18 và 19 (`@zealakit/ui-engine` `^1.0.0-beta.2`).
 
 ## Quick start
 

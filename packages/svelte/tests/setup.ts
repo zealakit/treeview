@@ -15,6 +15,7 @@ const values: Record<string, unknown> = {
   document: window.document,
   navigator: window.navigator,
   location: window.location,
+  customElements: window.customElements,
   Element: window.Element,
   HTMLElement: window.HTMLElement,
   SVGElement: window.SVGElement,
