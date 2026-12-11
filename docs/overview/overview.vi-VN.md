@@ -1,6 +1,6 @@
 # Zealakit TreeView
 
-[English](https://github.com/zealakit/treeview/blob/main/README.md) | [Tiếng Việt](https://github.com/zealakit/treeview/blob/main/README_VI.md) | [中文](https://github.com/zealakit/treeview/blob/main/README_CN.md)
+[English](https://github.com/zealakit/treeview/blob/main/docs/overview/overview.en-US.md) | [Tiếng Việt](https://github.com/zealakit/treeview/blob/main/docs/overview/overview.vi-VN.md) | [中文](https://github.com/zealakit/treeview/blob/main/docs/overview/overview.zh-CN.md) | [Русский](https://github.com/zealakit/treeview/blob/main/docs/overview/overview.ru-RU.md) | [Español](https://github.com/zealakit/treeview/blob/main/docs/overview/overview.es-ES.md) | [日本語](https://github.com/zealakit/treeview/blob/main/docs/overview/overview.ja-JP.md) | [ລາວ](https://github.com/zealakit/treeview/blob/main/docs/overview/overview.lo-LA.md) | [Français](https://github.com/zealakit/treeview/blob/main/docs/overview/overview.fr-FR.md) | [Deutsch](https://github.com/zealakit/treeview/blob/main/docs/overview/overview.de-DE.md)
 
 ![Zealakit TreeView cover](https://github.com/zealakit/treeview/blob/main/assets/images/treeview-cover.jpg?raw=true)
 
@@ -12,17 +12,17 @@ Bộ primitive tree view headless, không phụ thuộc runtime, dành cho React
 
 > **Note**
 >
-> TreeView is not a replacement for a full UI library. Use it when your design system's tree is hard to restyle — or when you need accessible keyboard navigation, tri-state checks, and lazy loading without pulling in a full UI kit.
+> TreeView không thay thế cho một thư viện UI đầy đủ. Hãy dùng khi cây trong design system khó tùy biến — hoặc khi cần điều hướng bàn phím chuẩn trợ năng, check ba trạng thái và lazy loading mà không kéo theo cả UI kit.
 
 ## Packages
 
 | Package | Runtime | Documentation |
 | --- | --- | --- |
-| `@zealakit/treeview` | Core không phụ thuộc framework | [README](https://github.com/zealakit/treeview/blob/main/packages/core/README.md) |
-| `@zealakit/treeview-react` | React 18/19 | [README](https://github.com/zealakit/treeview/blob/main/packages/react/README.md) |
-| `@zealakit/treeview-vue` | Vue 3.5+ | [README](https://github.com/zealakit/treeview/blob/main/packages/vue/README.md) |
-| `@zealakit/treeview-svelte` | Svelte 5 | [README](https://github.com/zealakit/treeview/blob/main/packages/svelte/README.md) |
-| `@zealakit/treeview-vanilla` | Vanilla JS | [README](https://github.com/zealakit/treeview/blob/main/packages/vanilla/README.md) |
+| `@zealakit/treeview` | Core không phụ thuộc framework | [Overview](https://github.com/zealakit/treeview/blob/main/docs/packages/core/overview.vi-VN.md) |
+| `@zealakit/treeview-react` | React 18/19 | [Overview](https://github.com/zealakit/treeview/blob/main/docs/packages/react/overview.vi-VN.md) |
+| `@zealakit/treeview-vue` | Vue 3.5+ | [Overview](https://github.com/zealakit/treeview/blob/main/docs/packages/vue/overview.vi-VN.md) |
+| `@zealakit/treeview-svelte` | Svelte 5 | [Overview](https://github.com/zealakit/treeview/blob/main/docs/packages/svelte/overview.vi-VN.md) |
+| `@zealakit/treeview-vanilla` | Vanilla JS | [Overview](https://github.com/zealakit/treeview/blob/main/docs/packages/vanilla/overview.vi-VN.md) |
 
 Mỗi adapter đi kèm `@zealakit/treeview` và `@zealakit/ui-engine` (`^1.0.0-beta.2`), hoặc cài trực tiếp `@zealakit/treeview` + `@zealakit/ui-engine` để dùng headless.
 
@@ -77,14 +77,14 @@ Mỗi row có một wrapper nội dung và giữ group lồng nhau ở ngoài wr
 
 ## Phase 2 capabilities
 
-| Feature | Option or hook | Markup |
+| Tính năng | Option hoặc hook | Markup |
 | --- | --- | --- |
-| Horizontal layout | `orientation="horizontal"` | `aria-orientation`, `data-orientation` on the tree |
-| Pointer drag and drop | `draggable` + `TreeItemDragHandle` | `data-dragging`, `data-drop-position`, `data-drop-valid` |
-| Filtering | `filterQuery`, `filterMode`, `autoExpandMatched` | `data-filter-match`, `data-filter-ancestor` |
-| RTL | `dir="ltr" \| "rtl" \| "auto"` | `dir` on the tree when explicit |
-| Animated collapse | `animate` | group `data-state="closing"` until the exit ends |
-| Virtualization | `virtualize={{ estimateRowHeight }}` | `tree-virtual-spacer`, `tree-virtual-inner` |
+| Bố cục ngang | `orientation="horizontal"` | `aria-orientation`, `data-orientation` trên tree |
+| Kéo thả bằng con trỏ | `draggable` + `TreeItemDragHandle` | `data-dragging`, `data-drop-position`, `data-drop-valid` |
+| Lọc | `filterQuery`, `filterMode`, `autoExpandMatched` | `data-filter-match`, `data-filter-ancestor` |
+| RTL | `dir="ltr" \| "rtl" \| "auto"` | `dir` trên tree khi khai báo rõ |
+| Thu gọn có hiệu ứng | `animate` | `data-state="closing"` trên group cho tới khi kết thúc thoát |
+| Ảo hóa | `virtualize={{ estimateRowHeight }}` | `tree-virtual-spacer`, `tree-virtual-inner` |
 
 ## Examples
 
@@ -100,10 +100,10 @@ pnpm --filter @zealakit/treeview-nextjs-example dev
 
 ## Agent Skills
 
-- [Vanilla integration](https://github.com/zealakit/treeview/blob/main/skills/treeview-vanilla.md)
-- [React integration](https://github.com/zealakit/treeview/blob/main/skills/treeview-react.md)
-- [Vue integration](https://github.com/zealakit/treeview/blob/main/skills/treeview-vue.md)
-- [Svelte integration](https://github.com/zealakit/treeview/blob/main/skills/treeview-svelte.md)
+- [Tích hợp Vanilla](https://github.com/zealakit/treeview/blob/main/skills/treeview-vanilla.md)
+- [Tích hợp React](https://github.com/zealakit/treeview/blob/main/skills/treeview-react.md)
+- [Tích hợp Vue](https://github.com/zealakit/treeview/blob/main/skills/treeview-vue.md)
+- [Tích hợp Svelte](https://github.com/zealakit/treeview/blob/main/skills/treeview-svelte.md)
 
 ## License
 

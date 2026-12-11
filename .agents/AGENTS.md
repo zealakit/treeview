@@ -27,8 +27,8 @@ it — never duplicate instruction content outside `.agents/`.
 | Svelte package | `packages/svelte/` (`@zealakit/treeview-svelte`) |
 | Vanilla package | `packages/vanilla/` (`@zealakit/treeview-vanilla`) |
 | Examples | `examples/{react,vue,svelte,vanilla,nextjs}/` |
-| Specs (approved) | `specs/` |
-| Docs | Root + per-package `README.md` |
+| Specs (approved) | `docs/specs/` |
+| Docs | `README.md` (symlinked at `README.md`), `docs/overview/`, `docs/packages/`, and per-package `packages/*/README.md` npm cards |
 | User-facing integration skills | `skills/treeview-*.md` |
 | Agent skills | `.agents/skills/{treeview,readme-system}/SKILL.md` |
 | Publish script | `scripts/npm-publish.ts` |
@@ -89,8 +89,7 @@ pnpm release:check       # full checks + tarballs (no publish)
 - **Tests:** Node test runner + happy-dom against `dist`; every rule ships a test named after
   its spec code (`TV-*`, `APG-tree-*`, `TV-CT-*`).
 - **Package surface:** never export speculative or unimplemented APIs.
-- **Docs:** product documentation lives only in the root and package READMEs. `examples/` are
-  runnable integration references.
+- **Docs:** product documentation lives in `README.md`, `docs/overview/`, `docs/packages/` (9 locales), and per-package `packages/*/README.md` npm cards. `examples/` are runnable integration references.
 
 ## Definition of done
 

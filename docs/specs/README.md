@@ -3,16 +3,9 @@
 The approved product documents for this repository are:
 
 - `treeview_brd.md` — the approved TreeView BRD (scope, BRD §5.3 demos, §13 release boxes).
-- `treeview_spec.md` — the approved TreeView Technical Spec (`TV-*` behavior rules,
-  `APG-tree-*` keyboard matrix, `TV-CT-*` contract rules, §13.3 depth projection,
-  §13.4 move rejection order, §19 adapter surface).
+- `treeview_spec.md` — the approved TreeView Technical Spec (`TV-*` behavior rules, `APG-tree-*` keyboard matrix, `TV-CT-*` contract rules, §13.3 depth projection, §13.4 move rejection order, §19 adapter surface).
 
-They were supplied outside the repository (`~/Downloads/TreeView BRD.md` and
-`~/Downloads/TreeView Technical Spec.md`). That directory is not readable from this
-environment, so the files could not be copied here verbatim. The implementation follows the
-rule codes and exact behavior described in `../_plans-treeview/*.md`; every rule code cited by
-those plans is covered by a test named after it. When the approved originals are available,
-copy them here without altering their rules and re-run `pnpm check`.
+They were supplied outside the repository (`~/Downloads/TreeView BRD.md` and `~/Downloads/TreeView Technical Spec.md`). That directory is not readable from this environment, so the files could not be copied here verbatim. The implementation follows the rule codes and exact behavior described in `../_plans-treeview/*.md`; every rule code cited by those plans is covered by a test named after it. When the approved originals are available, copy them here without altering their rules and re-run `pnpm check`.
 
 ## Rule codes used by the implementation
 

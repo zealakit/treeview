@@ -1,6 +1,6 @@
 # @zealakit/treeview
 
-[English](https://github.com/zealakit/treeview/blob/main/packages/core/README.md) | [Tiếng Việt](https://github.com/zealakit/treeview/blob/main/packages/core/README_VI.md) | [中文](https://github.com/zealakit/treeview/blob/main/packages/core/README_CN.md)
+[English](https://github.com/zealakit/treeview/blob/main/docs/packages/core/overview.en-US.md) | [Tiếng Việt](https://github.com/zealakit/treeview/blob/main/docs/packages/core/overview.vi-VN.md) | [中文](https://github.com/zealakit/treeview/blob/main/docs/packages/core/overview.zh-CN.md) | [Русский](https://github.com/zealakit/treeview/blob/main/docs/packages/core/overview.ru-RU.md) | [Español](https://github.com/zealakit/treeview/blob/main/docs/packages/core/overview.es-ES.md) | [日本語](https://github.com/zealakit/treeview/blob/main/docs/packages/core/overview.ja-JP.md) | [ລາວ](https://github.com/zealakit/treeview/blob/main/docs/packages/core/overview.lo-LA.md) | [Français](https://github.com/zealakit/treeview/blob/main/docs/packages/core/overview.fr-FR.md) | [Deutsch](https://github.com/zealakit/treeview/blob/main/docs/packages/core/overview.de-DE.md)
 
 与所有 `@zealakit/treeview-*` 适配器共享的无框架无样式树形视图内核：数据模型、扁平化、选择、三态勾选、懒加载、移动规则、持久化、键盘映射与 ARIA 属性。
 
