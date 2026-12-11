@@ -14,7 +14,7 @@
 pnpm add @zealakit/treeview @zealakit/treeview-svelte @zealakit/ui-engine
 ```
 
-支持 Svelte 5.20+（`@zealakit/ui-engine` `^1.0.0-beta.2`）。
+支持 Svelte 5.20+（`@zealakit/ui-engine` `^1.0.0-beta.3`）。
 
 ## Quick start
 

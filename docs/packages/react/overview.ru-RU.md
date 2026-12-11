@@ -14,7 +14,7 @@ Headless-компоненты древовидного списка для React
 pnpm add @zealakit/treeview @zealakit/treeview-react @zealakit/ui-engine
 ```
 
-Поддерживаются React 18 и 19 (`@zealakit/ui-engine` `^1.0.0-beta.2`).
+Поддерживаются React 18 и 19 (`@zealakit/ui-engine` `^1.0.0-beta.3`).
 
 ## Quick start
 

@@ -14,7 +14,7 @@
 pnpm add @zealakit/treeview @zealakit/treeview-vue @zealakit/ui-engine
 ```
 
-ຮອງຮັບ Vue 3.5+ (`@zealakit/ui-engine` `^1.0.0-beta.2`).
+ຮອງຮັບ Vue 3.5+ (`@zealakit/ui-engine` `^1.0.0-beta.3`).
 
 ## Quick start
 

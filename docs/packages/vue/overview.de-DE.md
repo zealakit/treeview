@@ -14,7 +14,7 @@ Headless-TreeView-Teile für Vue 3.5+. `useTree` verwaltet den frameworkfreien C
 pnpm add @zealakit/treeview @zealakit/treeview-vue @zealakit/ui-engine
 ```
 
-Vue 3.5+ wird unterstützt (`@zealakit/ui-engine` `^1.0.0-beta.2`).
+Vue 3.5+ wird unterstützt (`@zealakit/ui-engine` `^1.0.0-beta.3`).
 
 ## Quick start
 

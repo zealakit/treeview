@@ -14,7 +14,7 @@ Composants d'arborescence headless pour Svelte 5. `createTree` enveloppe le cont
 pnpm add @zealakit/treeview @zealakit/treeview-svelte @zealakit/ui-engine
 ```
 
-Svelte 5.20+ est pris en charge (`@zealakit/ui-engine` `^1.0.0-beta.2`).
+Svelte 5.20+ est pris en charge (`@zealakit/ui-engine` `^1.0.0-beta.3`).
 
 ## Quick start
 

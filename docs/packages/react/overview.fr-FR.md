@@ -14,7 +14,7 @@ Composants d'arborescence headless pour React. `useTree` gère le contrôleur in
 pnpm add @zealakit/treeview @zealakit/treeview-react @zealakit/ui-engine
 ```
 
-React 18 et 19 sont pris en charge (`@zealakit/ui-engine` `^1.0.0-beta.2`).
+React 18 et 19 sont pris en charge (`@zealakit/ui-engine` `^1.0.0-beta.3`).
 
 ## Quick start
 

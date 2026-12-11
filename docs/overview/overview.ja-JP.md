@@ -24,7 +24,7 @@ React、Vue、Svelte、バニラ JavaScript 向けのアクセシブルで依存
 | `@zealakit/treeview-svelte` | Svelte 5 | [Overview](https://github.com/zealakit/treeview/blob/main/docs/packages/svelte/overview.ja-JP.md) |
 | `@zealakit/treeview-vanilla` | Vanilla JS | [Overview](https://github.com/zealakit/treeview/blob/main/docs/packages/vanilla/overview.ja-JP.md) |
 
-各アダプターは `@zealakit/treeview` と `@zealakit/ui-engine`（`^1.0.0-beta.2`）を組み合わせて使います。ヘッドレス用途では `@zealakit/treeview` + `@zealakit/ui-engine` を直接インストールすることもできます。
+各アダプターは `@zealakit/treeview` と `@zealakit/ui-engine`（`^1.0.0-beta.3`）を組み合わせて使います。ヘッドレス用途では `@zealakit/treeview` + `@zealakit/ui-engine` を直接インストールすることもできます。
 
 ## Installation
 

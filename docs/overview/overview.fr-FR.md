@@ -24,7 +24,7 @@ Primitives d'arborescence headless accessibles et sans dépendances pour React, 
 | `@zealakit/treeview-svelte` | Svelte 5 | [Overview](https://github.com/zealakit/treeview/blob/main/docs/packages/svelte/overview.fr-FR.md) |
 | `@zealakit/treeview-vanilla` | Vanilla JS | [Overview](https://github.com/zealakit/treeview/blob/main/docs/packages/vanilla/overview.fr-FR.md) |
 
-Chaque adaptateur s'associe à `@zealakit/treeview` et `@zealakit/ui-engine` (`^1.0.0-beta.2`), ou vous pouvez installer `@zealakit/treeview` + `@zealakit/ui-engine` directement pour un usage headless.
+Chaque adaptateur s'associe à `@zealakit/treeview` et `@zealakit/ui-engine` (`^1.0.0-beta.3`), ou vous pouvez installer `@zealakit/treeview` + `@zealakit/ui-engine` directement pour un usage headless.
 
 ## Installation
 

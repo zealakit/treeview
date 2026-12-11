@@ -14,7 +14,7 @@ React 向けのヘッドレスツリービューパーツです。`useTree` が�
 pnpm add @zealakit/treeview @zealakit/treeview-react @zealakit/ui-engine
 ```
 
-React 18 および 19 に対応しています（`@zealakit/ui-engine` `^1.0.0-beta.2`）。
+React 18 および 19 に対応しています（`@zealakit/ui-engine` `^1.0.0-beta.3`）。
 
 ## Quick start
 

@@ -67,7 +67,7 @@ pnpm release:check       # full checks + tarballs (no publish)
 ## Hard boundaries
 
 - **Engine peer & local link (X23):** every package keeps the exact
-  `"@zealakit/ui-engine": "^1.0.0-beta.2"` peer. The F6
+  `"@zealakit/ui-engine": "^1.0.0-beta.3"` peer. The F6
   region now comes from the engine root (`createRegion`, D30); `/internal` is never imported and
   must never appear in a public type.
 - **Package independence (X36):** adapters never import each other. The one shared package is

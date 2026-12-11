@@ -24,7 +24,7 @@
 | `@zealakit/treeview-svelte` | Svelte 5 | [Overview](https://github.com/zealakit/treeview/blob/main/docs/packages/svelte/overview.lo-LA.md) |
 | `@zealakit/treeview-vanilla` | Vanilla JS | [Overview](https://github.com/zealakit/treeview/blob/main/docs/packages/vanilla/overview.lo-LA.md) |
 
-ທຸກ adapter ຈັບຄູ່ກັບ `@zealakit/treeview` ແລະ `@zealakit/ui-engine` (`^1.0.0-beta.2`), ຫຼື ທ່ານສາມາດຕິດຕັ້ງ `@zealakit/treeview` + `@zealakit/ui-engine` ໂດຍກົງເພື່ອໃຊ້ແບບ headless.
+ທຸກ adapter ຈັບຄູ່ກັບ `@zealakit/treeview` ແລະ `@zealakit/ui-engine` (`^1.0.0-beta.3`), ຫຼື ທ່ານສາມາດຕິດຕັ້ງ `@zealakit/treeview` + `@zealakit/ui-engine` ໂດຍກົງເພື່ອໃຊ້ແບບ headless.
 
 ## Installation
 

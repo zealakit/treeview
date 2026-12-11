@@ -14,7 +14,7 @@ Headless-TreeView-Teile für Svelte 5. `createTree` kapselt den frameworkfreien 
 pnpm add @zealakit/treeview @zealakit/treeview-svelte @zealakit/ui-engine
 ```
 
-Svelte 5.20+ wird unterstützt (`@zealakit/ui-engine` `^1.0.0-beta.2`).
+Svelte 5.20+ wird unterstützt (`@zealakit/ui-engine` `^1.0.0-beta.3`).
 
 ## Quick start
 
