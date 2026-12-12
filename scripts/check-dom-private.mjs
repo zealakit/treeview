@@ -12,7 +12,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const rootDir = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const PACKAGES = ["vanilla", "react", "vue", "svelte"];
+const PACKAGES = ["core", "vanilla", "react", "vue", "svelte"];
 const failures = [];
 
 /** @param {string} code @param {string} message */

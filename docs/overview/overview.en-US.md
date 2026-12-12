@@ -1,14 +1,14 @@
 # Zealakit TreeView
 
-[English](https://github.com/zealakit/treeview/blob/main/README.md) | [Tiếng Việt](https://github.com/zealakit/treeview/blob/main/README_VI.md) | [中文](https://github.com/zealakit/treeview/blob/main/README_CN.md)
+[English](https://github.com/zealakit/treeview/blob/main/docs/overview/overview.en-US.md) | [Tiếng Việt](https://github.com/zealakit/treeview/blob/main/docs/overview/overview.vi-VN.md) | [中文](https://github.com/zealakit/treeview/blob/main/docs/overview/overview.zh-CN.md) | [Русский](https://github.com/zealakit/treeview/blob/main/docs/overview/overview.ru-RU.md) | [Español](https://github.com/zealakit/treeview/blob/main/docs/overview/overview.es-ES.md) | [日本語](https://github.com/zealakit/treeview/blob/main/docs/overview/overview.ja-JP.md) | [ລາວ](https://github.com/zealakit/treeview/blob/main/docs/overview/overview.lo-LA.md) | [Français](https://github.com/zealakit/treeview/blob/main/docs/overview/overview.fr-FR.md) | [Deutsch](https://github.com/zealakit/treeview/blob/main/docs/overview/overview.de-DE.md)
 
 ![Zealakit TreeView cover](https://github.com/zealakit/treeview/blob/main/assets/images/treeview-cover.jpg?raw=true)
 
-Bộ primitive tree view headless, không phụ thuộc runtime, dành cho React, Vue, Svelte và JavaScript thuần. Dùng khi cây trong design system khó tùy biến, hoặc khi cần điều hướng bàn phím, checkbox ba trạng thái, lọc, kéo thả và lazy loading mà không cần cả một UI kit.
+Accessible, zero-dependency headless tree view primitives for React, Vue, Svelte and vanilla JavaScript. Use it when your design system's tree is hard to restyle, or when you need keyboard navigation, tri-state checks, filtering, drag and drop and lazy loading without a full UI kit.
 
-- Một core không phụ thuộc framework: model, flatten, chọn, check, quy tắc kéo thả, lọc, virtualize.
-- Bốn adapter: React, Vue, Svelte và API vanilla lập trình được.
-- Một cấu trúc row: `[data-slot="tree-item-row"]` bên trong mỗi `[role="treeitem"]`, group lồng nhau là sibling.
+- One framework-free core: model, flattening, selection, checks, drag rules, filters, virtualization.
+- Four adapters: React, Vue, Svelte and a programmatic vanilla API.
+- One row recipe: `[data-slot="tree-item-row"]` inside every `[role="treeitem"]`, with the nested group as its sibling.
 
 > **Note**
 >
@@ -18,13 +18,13 @@ Bộ primitive tree view headless, không phụ thuộc runtime, dành cho React
 
 | Package | Runtime | Documentation |
 | --- | --- | --- |
-| `@zealakit/treeview` | Core không phụ thuộc framework | [README](https://github.com/zealakit/treeview/blob/main/packages/core/README.md) |
-| `@zealakit/treeview-react` | React 18/19 | [README](https://github.com/zealakit/treeview/blob/main/packages/react/README.md) |
-| `@zealakit/treeview-vue` | Vue 3.5+ | [README](https://github.com/zealakit/treeview/blob/main/packages/vue/README.md) |
-| `@zealakit/treeview-svelte` | Svelte 5 | [README](https://github.com/zealakit/treeview/blob/main/packages/svelte/README.md) |
-| `@zealakit/treeview-vanilla` | Vanilla JS | [README](https://github.com/zealakit/treeview/blob/main/packages/vanilla/README.md) |
+| `@zealakit/treeview` | Framework-free core | [Overview](https://github.com/zealakit/treeview/blob/main/docs/packages/core/overview.en-US.md) |
+| `@zealakit/treeview-react` | React 18/19 | [Overview](https://github.com/zealakit/treeview/blob/main/docs/packages/react/overview.en-US.md) |
+| `@zealakit/treeview-vue` | Vue 3.5+ | [Overview](https://github.com/zealakit/treeview/blob/main/docs/packages/vue/overview.en-US.md) |
+| `@zealakit/treeview-svelte` | Svelte 5 | [Overview](https://github.com/zealakit/treeview/blob/main/docs/packages/svelte/overview.en-US.md) |
+| `@zealakit/treeview-vanilla` | Vanilla JS | [Overview](https://github.com/zealakit/treeview/blob/main/docs/packages/vanilla/overview.en-US.md) |
 
-Mỗi adapter đi kèm `@zealakit/treeview` và `@zealakit/ui-engine` (`^1.0.0-beta.2`), hoặc cài trực tiếp `@zealakit/treeview` + `@zealakit/ui-engine` để dùng headless.
+Every adapter pairs with `@zealakit/treeview` and `@zealakit/ui-engine` (`^1.0.0-beta.3`), or you can install `@zealakit/treeview` + `@zealakit/ui-engine` directly for headless usage.
 
 ## Installation
 
@@ -38,7 +38,7 @@ pnpm add @zealakit/treeview @zealakit/ui-engine
 
 ## Row layout and orientation
 
-Mỗi row có một wrapper nội dung và giữ group lồng nhau ở ngoài wrapper. Đây là cấu trúc CSS cần nhắm tới:
+Every row renders a content wrapper and keeps the nested group outside it. This is the structure your CSS must target:
 
 ```html
 <div role="treeitem" data-slot="tree-item" data-level="1" data-state="open" data-orientation="vertical">
@@ -52,7 +52,7 @@ Mỗi row có một wrapper nội dung và giữ group lồng nhau ở ngoài wr
 </div>
 ```
 
-Đặt `display: flex` trên row, không đặt trên treeitem. Ở chế độ dọc các row xếp chồng; với `orientation="horizontal"` treeitem trở thành flex ngang và group xếp bên dưới row, tạo sơ đồ phân nhánh.
+Put `display: flex` on the row, never on the treeitem. In vertical mode rows stack; in `orientation="horizontal"` the treeitem itself becomes a horizontal flex container and the group stacks below the row, producing a branching diagram.
 
 ```css
 [data-slot="tree-item"] { display: block; }
@@ -88,7 +88,7 @@ Mỗi row có một wrapper nội dung và giữ group lồng nhau ở ngoài wr
 
 ## Examples
 
-Mỗi example là showcase bốn chế độ chạy được (dọc, ngang, cấu trúc thư mục và interactive kéo thả):
+Each example is a runnable four-case showcase (vertical, horizontal, folder structure and interactive drag-and-drop):
 
 ```bash
 pnpm --filter @zealakit/treeview-vanilla-example dev

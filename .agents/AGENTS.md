@@ -1,9 +1,8 @@
 # Agent instructions (TreeView)
 
 This repo is a **pnpm monorepo** of headless tree-view primitives for React, Vue, Svelte and
-vanilla JavaScript. Shared, framework-free rules live in the private `packages/core`
-(`@zealakit/treeview`); each adapter vendors that build into its own `dist/vendor/core` at
-build time and the core is never published (X23, plan 01-2).
+vanilla JavaScript. Shared, framework-free rules live in the public `packages/core`
+(`@zealakit/treeview`, `"private": false`), declared as a peer dependency by each adapter.
 
 This file is the root agent guidance. `.agents/` is the single source of truth for
 repository-specific AI instructions: `AGENTS.md`, `CLAUDE.md` and `.cursor/` are symlinks into
@@ -22,14 +21,14 @@ it — never duplicate instruction content outside `.agents/`.
 
 | Area | Path |
 | --- | --- |
-| Private shared core | `packages/core/` (`@zealakit/treeview`, never published) |
+| Shared core | `packages/core/` (`@zealakit/treeview`) |
 | React package | `packages/react/` (`@zealakit/treeview-react`) |
 | Vue package | `packages/vue/` (`@zealakit/treeview-vue`) |
 | Svelte package | `packages/svelte/` (`@zealakit/treeview-svelte`) |
 | Vanilla package | `packages/vanilla/` (`@zealakit/treeview-vanilla`) |
 | Examples | `examples/{react,vue,svelte,vanilla,nextjs}/` |
-| Specs (approved) | `specs/` |
-| Docs | Root + per-package `README.md` |
+| Specs (approved) | `docs/specs/` |
+| Docs | `README.md` (symlinked at `README.md`), `docs/overview/`, `docs/packages/`, and per-package `packages/*/README.md` npm cards |
 | User-facing integration skills | `skills/treeview-*.md` |
 | Agent skills | `.agents/skills/{treeview,readme-system}/SKILL.md` |
 | Publish script | `scripts/npm-publish.ts` |
@@ -51,7 +50,6 @@ pnpm lint:fix         # oxlint --fix
 pnpm format           # oxfmt (write)
 pnpm format:check     # oxfmt --check (CI)
 pnpm check            # full gate: build, guards, typecheck, tests, lint, format
-pnpm check:vendored-core # no adapter's dist imports the private core
 pnpm check:engine-usage  # engine peer/range and duplicate-functional rules
 pnpm check:dom-private   # no private dom/ path in a published surface
 pnpm check:html-sinks    # zero HTML-string sinks (G5)
@@ -61,7 +59,7 @@ pnpm check:isolation     # no other component named (X36)
 pnpm check:local-engine  # publish-time only: link:/file: must be switched first
 pnpm check:size-regression # gzip size within budget (X31)
 pnpm size:baseline       # rewrite size-baseline.json deliberately
-pnpm pack:packages       # pack four tarballs into artifacts/ (no publish)
+pnpm pack:packages       # pack five tarballs into artifacts/ (no publish)
 pnpm readme:check        # README structure and absolute links
 pnpm release:check       # full checks + tarballs (no publish)
 ```
@@ -69,12 +67,11 @@ pnpm release:check       # full checks + tarballs (no publish)
 ## Hard boundaries
 
 - **Engine peer & local link (X23):** every package keeps the exact
-  `"@zealakit/ui-engine": "1.0.0-beta.1"` peer and `"link:../../../ui-engine"` dev link. The F6
+  `"@zealakit/ui-engine": "^1.0.0-beta.3"` peer. The F6
   region now comes from the engine root (`createRegion`, D30); `/internal` is never imported and
   must never appear in a public type.
 - **Package independence (X36):** adapters never import each other. The one shared package is
-  the private `packages/core`, vendored into every adapter's `dist` by
-  `scripts/vendor-core.mjs` and listed as a devDependency. Never name `overlay`, `disclosure`,
+  the public `packages/core` (`@zealakit/treeview`), declared as a peer dependency by every adapter. Never name `overlay`, `disclosure`,
   `omniselect`, `notice`, `pattern-input`, `chrono`, `datagrid` or `quill`.
 - **Headless:** no colors, icons or layout opinions. Structural `data-*` hooks only.
 - **Vanilla is programmatic only** (`createTree(root, options)`); no declarative DOM scanner
@@ -92,11 +89,10 @@ pnpm release:check       # full checks + tarballs (no publish)
 - **Tests:** Node test runner + happy-dom against `dist`; every rule ships a test named after
   its spec code (`TV-*`, `APG-tree-*`, `TV-CT-*`).
 - **Package surface:** never export speculative or unimplemented APIs.
-- **Docs:** product documentation lives only in the root and package READMEs. `examples/` are
-  runnable integration references.
+- **Docs:** product documentation lives in `README.md`, `docs/overview/`, `docs/packages/` (9 locales), and per-package `packages/*/README.md` npm cards. `examples/` are runnable integration references.
 
 ## Definition of done
 
-`pnpm check` exits `0`, every example builds, and `pnpm pack:packages` produces four clean
-tarballs with no `devDependencies`, `link:`, `workspace:` or private-core reference. Update this
+`pnpm check` exits `0`, every example builds, and `pnpm pack:packages` produces five clean
+tarballs with no `devDependencies`, `link:`, or `workspace:` references. Update this
 file and the [skill](skills/treeview/SKILL.md) when boundaries, commands or workflows change.

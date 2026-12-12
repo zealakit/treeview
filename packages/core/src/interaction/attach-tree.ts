@@ -48,13 +48,13 @@ export function attachTreeInteractions<T>(
 
   const applyFocusVisible = (): void => {
     const visible = getModality() === "keyboard";
+    const focusedId = controller.getFocusedId();
+    const focusedEl =
+      visible && focusedId !== null ? options.getRowElement(focusedId) : null;
     for (const row of treeElement.querySelectorAll<HTMLElement>(
       '[role="treeitem"]',
     )) {
-      if (
-        visible &&
-        row === options.getRowElement(controller.getFocusedId() ?? "")
-      ) {
+      if (focusedEl !== null && row === focusedEl) {
         row.setAttribute("data-focus-visible", "true");
       } else {
         row.removeAttribute("data-focus-visible");
@@ -154,6 +154,7 @@ export function attachTreeInteractions<T>(
               }
             }),
           onActiveChange: () => applyFocusVisible(),
+          typeahead,
         });
 
   if (virtualFocus === null) {

@@ -4,7 +4,7 @@
  *
  * Records the gzip size of every published package's built output in
  * `size-baseline.json`, and fails when an entry grows past **1 KB OR 10 %** of
- * its baseline, whichever is larger. Growth is reported, never blocked, at
+ * its baseline, whichever is smaller. Growth is reported, never blocked, at
  * publish time: `pnpm check` is where it fails, so a regression cannot land.
  *
  * Dependency-free on purpose (node:zlib) so the same file runs in every repo.
@@ -29,7 +29,7 @@ const rootDir = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const baselinePath = path.join(rootDir, "size-baseline.json");
 const WRITE = process.argv.includes("--write");
 
-/** Gzip of the whole built entry graph: every `.js` file under `dist`. */
+/** Gzip of the whole built entry graph: every runtime file under `dist`. */
 function gzipSize(dir) {
   const files = [];
   const walk = (current) => {
@@ -37,7 +37,7 @@ function gzipSize(dir) {
       const full = path.join(current, entry);
       if (statSync(full).isDirectory()) {
         walk(full);
-      } else if (entry.endsWith(".js")) {
+      } else if (/\.(?:js|mjs|cjs|svelte)$/.test(entry)) {
         files.push(full);
       }
     }
@@ -73,10 +73,9 @@ for (const name of readdirSync(packagesDir)) {
 }
 
 if (WRITE) {
-  const previous = existsSync(baselinePath)
-    ? (JSON.parse(readFileSync(baselinePath, "utf8")).packages ?? {})
-    : {};
-  const packages = { ...previous, ...measured };
+  const packages = Object.fromEntries(
+    Object.entries(measured).sort(([a], [b]) => a.localeCompare(b)),
+  );
   writeFileSync(
     baselinePath,
     `${JSON.stringify({ note: "gzip bytes of each published entry (X31). Regenerate with --write.", packages }, null, 2)}\n`,
@@ -98,13 +97,24 @@ const baseline = JSON.parse(readFileSync(baselinePath, "utf8")).packages ?? {};
 const failures = [];
 for (const [name, { gzip }] of Object.entries(measured)) {
   const reference = baseline[name]?.gzip;
-  if (typeof reference !== "number") {
+  if (
+    typeof reference !== "number" ||
+    !Number.isFinite(reference) ||
+    reference < 0
+  ) {
+    failures.push(
+      `${name}: missing valid baseline entry in size-baseline.json`,
+    );
     continue;
   }
-  const budget = reference + sizeBudget(reference);
+  const budget = sizeBudget(reference);
   if (gzip > budget) {
+    const pct =
+      reference === 0
+        ? "∞"
+        : (((gzip - reference) / reference) * 100).toFixed(1);
     failures.push(
-      `${name}: ${gzip} B gzip, baseline ${reference} B, budget ${budget} B (${(((gzip - reference) / reference) * 100).toFixed(1)} % growth)`,
+      `${name}: ${gzip} B gzip, baseline ${reference} B, budget ${budget} B (${pct} % growth)`,
     );
   }
 }

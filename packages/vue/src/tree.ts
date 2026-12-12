@@ -4,6 +4,7 @@ import {
   mergeProps,
   onBeforeUnmount,
   onMounted,
+  onUpdated,
   provide,
   ref,
   watch,
@@ -271,6 +272,10 @@ export const Tree = defineComponent({
         });
       }
       props.onController?.(controller);
+    });
+
+    onUpdated(() => {
+      interactions?.sync();
     });
 
     watch(

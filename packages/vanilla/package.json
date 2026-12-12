@@ -1,6 +1,6 @@
 {
   "name": "@zealakit/treeview-vanilla",
-  "version": "1.0.0-beta.3",
+  "version": "1.0.0-beta.4",
   "description": "Headless tree view primitives for vanilla JavaScript.",
   "keywords": [
     "treeview",
@@ -46,11 +46,11 @@
   "dependencies": {},
   "peerDependencies": {
     "@zealakit/treeview": "workspace:^",
-    "@zealakit/ui-engine": "^1.0.0-beta.2"
+    "@zealakit/ui-engine": "^1.0.0-beta.3"
   },
   "devDependencies": {
     "@zealakit/treeview": "workspace:^",
-    "@zealakit/ui-engine": "^1.0.0-beta.2",
+    "@zealakit/ui-engine": "^1.0.0-beta.3",
     "happy-dom": "^21.0.4"
   },
   "scripts": {

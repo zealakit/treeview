@@ -27,11 +27,11 @@ them when porting. Rules later reference the keys, not the literal values.
 | Project name | `Zealakit TreeView` | Root H1, cover alt text |
 | Org / repo | `zealakit/treeview` | Absolute links |
 | Absolute base | `https://github.com/zealakit/treeview/blob/main` | Every cross-link |
-| Cover image | `<base>/assets/images/treeview-cover.jpg?raw=true` | Root + unit READMEs |
+| Cover image | `<base>/assets/images/treeview-cover.jpg?raw=true` | Root + unit docs |
 | License line | `MIT © Zealakit` | Last section |
-| Languages | EN `README.md`, VI `README_VI.md`, CN `README_CN.md` | Switcher, parity |
-| Units | root + `packages/{react,vue,svelte,vanilla}` | File set, checker |
-| Layouts | react/vue/svelte → component; vanilla → adapter | Section 3 |
+| Languages | 9 locales (`en-US`, `vi-VN`, `zh-CN`, `ru-RU`, `es-ES`, `ja-JP`, `lo-LA`, `fr-FR`, `de-DE`) | Switcher, parity |
+| Units | root + `packages/{core,react,vue,svelte,vanilla}` | File set, checker |
+| Layouts | core/vanilla → adapter; react/vue/svelte → component | Section 3 |
 | Package READMEs excluded | `examples/`, `monitor/`, `plans/` | File structure |
 | Internal agent skills | `.agents/skills/{treeview,readme-system}/SKILL.md` | Never linked from user-facing READMEs |
 | User-facing integration skills | `skills/treeview-*.md` | Root `## Agent Skills` + package `## Agent Skill` links |
@@ -49,8 +49,9 @@ use; the rest of the skill still applies.
 
 ## 1. File structure
 
-- Root README plus one README per published unit (package/workspace/crate), in every configured
-  language: `README.md` (source language) + `README_<LANG>.md`.
+- Root `README.md` is a relative short overview at root `README.md`; full overviews live in `docs/overview/overview.<locale>.md` and `docs/packages/<pkg>/overview.<locale>.md` across all 9 locales; specs live in `docs/specs/`.
+- Each published sub-package `packages/<pkg>/README.md` is a real (non-symlink) concise English npm card linking to all 9 `docs/packages/<pkg>/overview.<locale>.md` files. Legacy `README_VI.md` and `README_CN.md` files are not used.
+- Paragraphs must never be hard-wrapped across multiple lines (`.oxfmtrc.json` sets `"proseWrap": "never"`).
 - Private, non-product trees (`examples/`, `tools/`, `monitor/`) do not get READMEs unless the
   host repo treats them as products.
 - Headings stay in the source language in all translations so anchors match. Prose, table

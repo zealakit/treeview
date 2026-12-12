@@ -2,7 +2,7 @@
   "name": "@zealakit/treeview",
   "description": "Accessible, zero-dependency headless tree view kernel: data model, flattening, selection, tri-state checks, lazy loading, move rules, persistence, keyboard mapping and ARIA.",
   "private": false,
-  "version": "1.0.0-beta.3",
+  "version": "1.0.0-beta.4",
   "author": "nqhed - Huy Ed. Nguyen",
   "license": "MIT",
   "repository": {
@@ -27,7 +27,13 @@
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./attach": {
+      "types": "./dist/attach/index.d.ts",
+      "import": "./dist/attach/index.js",
+      "default": "./dist/attach/index.js"
     },
     "./package.json": "./package.json"
   },
@@ -45,10 +51,10 @@
   },
   "dependencies": {},
   "peerDependencies": {
-    "@zealakit/ui-engine": "^1.0.0-beta.2"
+    "@zealakit/ui-engine": "^1.0.0-beta.3"
   },
   "devDependencies": {
-    "@zealakit/ui-engine": "^1.0.0-beta.2",
+    "@zealakit/ui-engine": "^1.0.0-beta.3",
     "happy-dom": "^21.0.4"
   }
 }

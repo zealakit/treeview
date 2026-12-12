@@ -11,6 +11,9 @@ export type AttachVirtualTreeFocusOptions<T> = {
     | ((index: number) => void | Promise<void>)
     | undefined;
   readonly onActiveChange?: ((id: TreeKey | null) => void) | undefined;
+  readonly typeahead?:
+    | { readonly handleKeyDown: (event: KeyboardEvent) => boolean }
+    | undefined;
 };
 
 export type VirtualTreeFocusHandle = {
@@ -53,11 +56,31 @@ export function attachVirtualTreeFocus<T>(
 
   const onKeyDown = (event: KeyboardEvent): void => {
     if (isImeComposing(event)) return;
+    const target = event.target;
+    if (
+      target instanceof Element &&
+      target.closest('[data-slot="tree-item-rename-input"]') !== null
+    ) {
+      return;
+    }
     if (handle.handleKeyDown(event)) {
       event.preventDefault();
       return;
     }
-    if (controller.handleKeyEvent(event)) event.preventDefault();
+    if (
+      controller.handleKeyEvent(event, resolveDir(treeElement, controller.dir))
+    ) {
+      event.preventDefault();
+      return;
+    }
+    if (
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey &&
+      options.typeahead?.handleKeyDown(event)
+    ) {
+      event.preventDefault();
+    }
   };
 
   treeElement.tabIndex = 0;

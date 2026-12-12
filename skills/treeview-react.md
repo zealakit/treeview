@@ -3,7 +3,7 @@
 Use the parts from `@zealakit/treeview-react`. They are headless: no colors, no layout.
 
 1. Install `@zealakit/treeview-react`, `@zealakit/treeview`, React 18/19 and the peer
-   `@zealakit/ui-engine@^1.0.0-beta.2`.
+   `@zealakit/ui-engine@^1.0.0-beta.3`.
 2. Render `<Tree {...treeOptions} renderRow={row}>` with `<TreeItems>{row}</TreeItems>`; return
    a `<TreeItem>` per row and put `<TreeItemLabel>`, `<TreeItemToggle>` and
    `<TreeItemCheckbox>` inside. `TreeItems` renders nested `role="group"` containers for you.

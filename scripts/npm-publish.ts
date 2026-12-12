@@ -108,8 +108,46 @@ function fail(message: string): never {
   throw new Error(message);
 }
 
-function parseCommand(argv: string[]): Command {
-  const command = argv[0];
+type ParsedArgs = {
+  readonly command: Command;
+  readonly tag?: string;
+};
+
+function parseCommand(argv: string[]): ParsedArgs {
+  let command: string | undefined;
+  let tag: string | undefined;
+
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (arg === "-h" || arg === "--help") {
+      printHelp();
+      process.exit(0);
+    }
+    if (arg === "--") {
+      continue;
+    }
+    if (arg === "--tag") {
+      tag = argv[i + 1];
+      if (!tag || tag.startsWith("-") || /\s/.test(tag)) {
+        fail("Missing or invalid value for --tag.");
+      }
+      i += 1;
+      continue;
+    }
+    if (arg.startsWith("--tag=")) {
+      tag = arg.slice("--tag=".length);
+      if (!tag || tag.startsWith("-") || /\s/.test(tag)) {
+        fail("Missing or invalid value for --tag=.");
+      }
+      continue;
+    }
+    if (!command) {
+      command = arg;
+      continue;
+    }
+    fail(`Unexpected argument "${arg}".`);
+  }
+
   if (
     command === "check" ||
     command === "core" ||
@@ -119,7 +157,7 @@ function parseCommand(argv: string[]): Command {
     command === "vanilla" ||
     command === "all"
   ) {
-    return command;
+    return tag !== undefined ? { command, tag } : { command };
   }
   printHelp();
   fail(
@@ -275,6 +313,10 @@ function checkVersionAvailability(pkg: PackageConfig): void {
   );
 
   if (result.status === 0) {
+    if (result.stdout === "") {
+      // npm v10+ exits 0 with empty stdout when the package exists but this version does not.
+      return;
+    }
     fail(
       `${name}@${version} already exists on npm. Bump the version in ${pkg.packageJsonPath} before publishing.`,
     );
@@ -290,8 +332,23 @@ function checkVersionAvailability(pkg: PackageConfig): void {
   );
 }
 
+function collectExportTargets(value: unknown, out: Set<string>): void {
+  if (typeof value === "string") {
+    if (value.startsWith("./")) {
+      out.add(value.slice(2));
+    }
+    return;
+  }
+  if (value && typeof value === "object") {
+    for (const entry of Object.values(value as Record<string, unknown>)) {
+      collectExportTargets(entry, out);
+    }
+  }
+}
+
 function assertBuiltEntryPoints(pkg: PackageConfig): void {
-  const required = ["dist/index.js", "dist/index.d.ts"];
+  const required = new Set<string>(["dist/index.js", "dist/index.d.ts"]);
+  collectExportTargets(pkg.manifest.exports, required);
   for (const relativePath of required) {
     const absolutePath = path.join(pkg.packageDir, relativePath);
     if (!fs.existsSync(absolutePath)) {
@@ -311,7 +368,8 @@ function runPackageChecks(pkg: PackageConfig): void {
 }
 
 function previewPackage(pkg: PackageConfig): void {
-  runInherited("npm", ["pack", "--dry-run"], pkg.packageDir);
+  const { cleanup } = packStrippedTarball(pkg);
+  cleanup();
 }
 
 function publishTagFor(version: string): "beta" | "next" | "latest" {
@@ -345,6 +403,20 @@ function packStrippedTarball(pkg: PackageConfig): {
       fs.readFileSync(manifestPath, "utf8"),
     ) as Record<string, unknown>;
     delete manifest.devDependencies;
+    for (const section of [
+      "dependencies",
+      "peerDependencies",
+      "optionalDependencies",
+    ] as const) {
+      const deps = manifest[section] as Record<string, string> | undefined;
+      for (const [dep, range] of Object.entries(deps ?? {})) {
+        if (/^(workspace|link|file):/.test(range)) {
+          fail(
+            `${pkg.manifest.name}: ${section}.${dep} has unresolved protocol "${range}" in packed manifest.`,
+          );
+        }
+      }
+    }
     fs.writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
     fs.rmSync(tarballPath);
 
@@ -370,22 +442,24 @@ function packStrippedTarball(pkg: PackageConfig): {
   }
 }
 
-function publishPackage(pkg: PackageConfig): void {
+function publishTarball(
+  pkg: PackageConfig,
+  tarballPath: string,
+  explicitTag?: string,
+): void {
   const version = pkg.manifest.version as string;
+  const tag = explicitTag ?? publishTagFor(version);
+  runInherited(
+    "npm",
+    ["publish", tarballPath, "--access", "public", "--tag", tag],
+    PROJECT_ROOT,
+  );
+}
+
+function publishPackage(pkg: PackageConfig, explicitTag?: string): void {
   const { tarballPath, cleanup } = packStrippedTarball(pkg);
   try {
-    runInherited(
-      "npm",
-      [
-        "publish",
-        tarballPath,
-        "--access",
-        "public",
-        "--tag",
-        publishTagFor(version),
-      ],
-      PROJECT_ROOT,
-    );
+    publishTarball(pkg, tarballPath, explicitTag);
   } finally {
     cleanup();
   }
@@ -397,7 +471,7 @@ function logStep(current: number, total: number, message: string): void {
 
 function preparePackage(
   pkg: PackageConfig,
-  options: { publish: boolean },
+  options: { publish: boolean; tag?: string; checkRegistry?: boolean },
 ): void {
   const total = options.publish ? 4 : 3;
   const name = pkg.manifest.name as string;
@@ -407,7 +481,9 @@ function preparePackage(
 
   logStep(1, total, `Validating ${pkg.label} package`);
   validatePackage(pkg);
-  checkVersionAvailability(pkg);
+  if (options.checkRegistry !== false) {
+    checkVersionAvailability(pkg);
+  }
 
   logStep(2, total, `Building ${pkg.label} package`);
   buildPackage(pkg);
@@ -422,55 +498,92 @@ function preparePackage(
   }
 
   logStep(4, total, `Publishing ${pkg.label} package`);
-  publishPackage(pkg);
+  publishPackage(pkg, options.tag);
   console.log(`\n${pkg.label} package published successfully.`);
 }
 
 function main(): void {
-  const command = parseCommand(process.argv.slice(2));
+  const { command, tag } = parseCommand(process.argv.slice(2));
   process.chdir(PROJECT_ROOT);
 
-  const npmUser = checkNpmAuthentication();
-  console.log(`npm user: ${npmUser}`);
   console.log(`repository: ${PROJECT_ROOT}`);
 
   if (command === "check") {
     for (const framework of FRAMEWORKS) {
-      preparePackage(getPackageConfig(framework.id), { publish: false });
+      preparePackage(getPackageConfig(framework.id), {
+        publish: false,
+        checkRegistry: false,
+      });
     }
     console.log("\nAll package checks passed. Nothing was published.");
     return;
   }
 
+  const npmUser = checkNpmAuthentication();
+  console.log(`npm user: ${npmUser}`);
+
   if (command === "all") {
-    const published: string[] = [];
-    for (const framework of FRAMEWORKS) {
-      const pkg = getPackageConfig(framework.id);
-      try {
-        preparePackage(pkg, { publish: true });
-        published.push(`${pkg.manifest.name}@${pkg.manifest.version}`);
-      } catch (error) {
-        console.error("\n=== Publish summary ===");
-        console.error(
-          `Published: ${
-            published.length > 0 ? published.join(", ") : "(none)"
-          }`,
-        );
-        console.error(`Failed: ${pkg.manifest.name}@${pkg.manifest.version}`);
-        console.error(
-          "Note: npm publishing is not atomic. Successful packages above remain published.",
-        );
-        throw error;
+    const configs = FRAMEWORKS.map((framework) =>
+      getPackageConfig(framework.id),
+    );
+    const prepared: Array<{
+      pkg: PackageConfig;
+      tarballPath: string;
+      cleanup: () => void;
+    }> = [];
+    try {
+      // Phase 1: validate, check registry, build, test, and pack all packages before publishing any.
+      for (const pkg of configs) {
+        const name = pkg.manifest.name as string;
+        const version = pkg.manifest.version as string;
+        console.log(`\n=== [Prepare] ${pkg.label}: ${name}@${version} ===`);
+        validatePackage(pkg);
+        checkVersionAvailability(pkg);
+        buildPackage(pkg);
+        runPackageChecks(pkg);
+        const packed = packStrippedTarball(pkg);
+        prepared.push({ pkg, ...packed });
+      }
+
+      // Phase 2: publish all verified tarballs sequentially.
+      const published: string[] = [];
+      for (const { pkg, tarballPath } of prepared) {
+        try {
+          console.log(
+            `\n=== [Publish] ${pkg.label}: ${pkg.manifest.name}@${pkg.manifest.version} ===`,
+          );
+          publishTarball(pkg, tarballPath, tag);
+          published.push(`${pkg.manifest.name}@${pkg.manifest.version}`);
+        } catch (error) {
+          console.error("\n=== Publish summary ===");
+          console.error(
+            `Published: ${
+              published.length > 0 ? published.join(", ") : "(none)"
+            }`,
+          );
+          console.error(`Failed: ${pkg.manifest.name}@${pkg.manifest.version}`);
+          console.error(
+            "Note: npm publishing is not atomic. Successful packages above remain published.",
+          );
+          throw error;
+        }
+      }
+
+      console.log("\n=== Publish summary ===");
+      console.log(`Published: ${published.join(", ")}`);
+      console.log("All packages published successfully.");
+    } finally {
+      for (const item of prepared) {
+        item.cleanup();
       }
     }
-
-    console.log("\n=== Publish summary ===");
-    console.log(`Published: ${published.join(", ")}`);
-    console.log("All packages published successfully.");
     return;
   }
 
-  preparePackage(getPackageConfig(command), { publish: true });
+  preparePackage(getPackageConfig(command), {
+    publish: true,
+    ...(tag !== undefined ? { tag } : {}),
+  });
 }
 
 try {

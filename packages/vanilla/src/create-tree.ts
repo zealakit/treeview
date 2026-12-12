@@ -248,7 +248,7 @@ export function createTree<T>(
         message.id = errorId;
         message.setAttribute("data-slot", "tree-item-rename-error");
         message.textContent = error;
-        el.append(message);
+        entry.contentEl.append(message);
       }
       renameCleanups.set(
         row.id,
@@ -382,6 +382,8 @@ export function createTree<T>(
     }
   };
 
+  let interactions: ReturnType<typeof attachTreeInteractions> | null = null;
+
   function refresh(): void {
     if (destroyed || refreshing) return;
     refreshing = true;
@@ -496,6 +498,7 @@ export function createTree<T>(
     } finally {
       refreshing = false;
     }
+    interactions?.sync();
   }
 
   const onVirtualScroll = (): void => {
@@ -511,7 +514,7 @@ export function createTree<T>(
   resizeObserver?.observe(root);
 
   const unsubscribe = controller.subscribe(refresh);
-  const interactions = attachTreeInteractions(root, {
+  interactions = attachTreeInteractions(root, {
     controller,
     getRowElement: (id) => rowElements.get(id)?.el ?? null,
     resolveId: (row) => elementToId.get(row) ?? null,
