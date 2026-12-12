@@ -144,7 +144,13 @@ for (const name of PACKAGES) {
         `${name}: imports ${ENGINE} but has no peerDependencies entry`,
       );
     } else {
-      const internal = srcText.includes(`${ENGINE}/internal`);
+      const internal =
+        /(?:from\s+|import\s*\(?\s*|require\s*\(\s*)["']@zealakit\/ui-engine\/internal["']/.test(
+          srcText,
+        ) ||
+        /(?:from\s+|import\s*\(?\s*|require\s*\(\s*)["']@zealakit\/ui-engine\/internal["']/.test(
+          distText,
+        );
       const expected = expectedEnginePeer(internal);
       if (peer !== expected) {
         fail(
@@ -168,25 +174,35 @@ for (const name of PACKAGES) {
       }
     }
   }
-  for (const [dependency, range] of Object.entries(
-    manifest.dependencies ?? {},
-  )) {
-    if (dependency === ENGINE) {
-      fail(
-        "NS1",
-        `${name}: lists ${ENGINE} in dependencies; it must be a peer`,
-      );
-    } else if (dependency.startsWith("@zealakit/")) {
-      fail(
-        "NS1",
-        `${name}: lists ${dependency} in dependencies; cross-component deps are peers only`,
-      );
-    }
-    if (typeof range === "string" && /^(link|file):/.test(range) && published) {
-      fail(
-        "NS2",
-        `${name}: ${dependency} resolves through "${range}" in a published manifest`,
-      );
+  for (const section of [
+    "dependencies",
+    "peerDependencies",
+    "optionalDependencies",
+  ]) {
+    for (const [dependency, range] of Object.entries(manifest[section] ?? {})) {
+      if (section === "dependencies") {
+        if (dependency === ENGINE) {
+          fail(
+            "NS1",
+            `${name}: lists ${ENGINE} in dependencies; it must be a peer`,
+          );
+        } else if (dependency.startsWith("@zealakit/")) {
+          fail(
+            "NS1",
+            `${name}: lists ${dependency} in dependencies; cross-component deps are peers only`,
+          );
+        }
+      }
+      if (
+        typeof range === "string" &&
+        /^(link|file):/.test(range) &&
+        published
+      ) {
+        fail(
+          "NS2",
+          `${name}: ${section}.${dependency} resolves through "${range}" in a published manifest`,
+        );
+      }
     }
   }
 
@@ -196,7 +212,7 @@ for (const name of PACKAGES) {
 
     // Import rules (NQ7, NS5).
     for (const match of source.matchAll(
-      /(?:from\s+|import\s*\()\s*["']([^"']*@zealakit\/ui-engine[^"']*)["']/g,
+      /(?:from\s+|import\s*\(?\s*|require\s*\(\s*)["']([^"']*@zealakit\/ui-engine[^"']*)["']/g,
     )) {
       const specifier = match[1];
       if (!PUBLIC_SUBPATHS.has(specifier)) {

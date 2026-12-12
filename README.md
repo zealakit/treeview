@@ -6,7 +6,7 @@
 
 Accessible, zero-dependency headless tree view primitives for React, Vue, Svelte, and vanilla JavaScript.
 
-Status: **`1.0.0-beta.3` — beta release.**
+Status: **`1.0.0-beta.4` — beta release.**
 
 > **Note**
 > TreeView is not a replacement for a full UI library. Use it when your design system's tree is hard to restyle — or when you need accessible keyboard navigation, tri-state checks, and lazy loading without pulling in a full UI kit.

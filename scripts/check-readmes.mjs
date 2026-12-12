@@ -36,7 +36,7 @@ const headings = (text) =>
   );
 
 const codeBlocks = (text) =>
-  [...text.matchAll(/```(\w*)\n([\s\S]*?)```/g)].map((m) => m[0]);
+  [...text.matchAll(/```([^\n]*)\n([\s\S]*?)```/g)].map((m) => m[0]);
 
 const tableShapes = (text) =>
   strip(text)

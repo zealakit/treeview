@@ -1,22 +1,39 @@
 export const CONTRACT_VERSION = "1.0.0" as const;
 
-export type ReactPropAliasMap = Readonly<Record<string, string>>;
-
-export const REACT_PROP_NAMES: ReactPropAliasMap = Object.freeze({
+export const REACT_PROP_NAMES = Object.freeze({
   tabindex: "tabIndex",
   readonly: "readOnly",
-  "aria-activedescendant": "aria-activedescendant",
-});
+  class: "className",
+  for: "htmlFor",
+  autofocus: "autoFocus",
+  autocomplete: "autoComplete",
+  contenteditable: "contentEditable",
+} as const);
+
+export type ReactPropAliasMap = typeof REACT_PROP_NAMES;
+
+type ReactPropKey<K extends string> = K extends keyof ReactPropAliasMap
+  ? ReactPropAliasMap[K]
+  : K;
+
+export type ReactProps<T extends Record<string, unknown>> = {
+  [K in keyof T as K extends string ? ReactPropKey<K> : K]: T[K];
+};
 
 export function toReactProps<T extends Record<string, unknown>>(
   props: T,
-): Record<string, unknown> {
+): ReactProps<T> {
   const out: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(props)) {
-    const mapped = REACT_PROP_NAMES[key] ?? key;
-    out[mapped] = value;
+    const mapped = Object.hasOwn(REACT_PROP_NAMES, key)
+      ? REACT_PROP_NAMES[key as keyof ReactPropAliasMap]
+      : undefined;
+    if (mapped !== undefined && Object.hasOwn(props, mapped)) {
+      continue;
+    }
+    out[mapped ?? key] = value;
   }
-  return out;
+  return out as ReactProps<T>;
 }
 
 export const PRIMITIVE_CONTRACT = Object.freeze({

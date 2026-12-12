@@ -2,7 +2,7 @@
   "name": "@zealakit/treeview",
   "description": "Accessible, zero-dependency headless tree view kernel: data model, flattening, selection, tri-state checks, lazy loading, move rules, persistence, keyboard mapping and ARIA.",
   "private": false,
-  "version": "1.0.0-beta.3",
+  "version": "1.0.0-beta.4",
   "author": "nqhed - Huy Ed. Nguyen",
   "license": "MIT",
   "repository": {

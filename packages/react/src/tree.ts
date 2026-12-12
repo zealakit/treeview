@@ -60,6 +60,10 @@ export function Tree<T>(props: TreeProps<T>): ReactElement {
     onController?.(controller);
   }, [controller, onController]);
 
+  const interactionsRef = useRef<ReturnType<
+    typeof attachTreeInteractions
+  > | null>(null);
+
   useEffect(() => {
     const element = elementRef.current;
     if (element === null) return undefined;
@@ -76,6 +80,7 @@ export function Tree<T>(props: TreeProps<T>): ReactElement {
       getRowElement,
       resolveId,
     });
+    interactionsRef.current = handle;
     handle.sync();
     const drag =
       draggable === undefined || draggable === false
@@ -107,8 +112,13 @@ export function Tree<T>(props: TreeProps<T>): ReactElement {
       drag?.destroy();
       menu();
       handle.destroy();
+      interactionsRef.current = null;
     };
   }, [controller, getRowElement, resolveId, onContextMenu, draggable]);
+
+  useEffect(() => {
+    interactionsRef.current?.sync();
+  });
 
   const value = useMemo<TreeContextValue<T>>(
     () => ({

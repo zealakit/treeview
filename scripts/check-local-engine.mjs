@@ -59,21 +59,20 @@ if (existsSync(packagesDir)) {
 const lockfilePath = path.join(rootDir, "pnpm-lock.yaml");
 if (existsSync(lockfilePath)) {
   const lockfile = readFileSync(lockfilePath, "utf8");
+  let currentDep = "";
   for (const line of lockfile.split("\n")) {
+    const keyMatch = line.match(/^\s{6}['"]?([^'":\s]+)['"]?:\s*$/);
+    if (keyMatch) {
+      currentDep = keyMatch[1];
+      continue;
+    }
     const trimmed = line.trim();
     if (
-      trimmed.startsWith("specifier:") &&
-      LOCAL_PREFIXES.some((prefix) =>
-        trimmed.includes(`specifier: ${prefix}`),
-      ) &&
-      LINKED_PACKAGES.some(
-        (pattern) => pattern.test(trimmed) || trimmed.includes("@zealakit/"),
-      )
+      (trimmed.startsWith("specifier:") || trimmed.startsWith("version:")) &&
+      LOCAL_PREFIXES.some((prefix) => trimmed.includes(` ${prefix}`)) &&
+      LINKED_PACKAGES.some((pattern) => pattern.test(currentDep))
     ) {
-      // Only the engine entries matter; core links are internal.
-      if (trimmed.includes("ui-engine")) {
-        failures.push(`pnpm-lock.yaml: ${trimmed}`);
-      }
+      failures.push(`pnpm-lock.yaml (${currentDep}): ${trimmed}`);
     }
   }
 }
