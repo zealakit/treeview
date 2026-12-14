@@ -14,7 +14,7 @@
 pnpm add @zealakit/treeview @zealakit/treeview-react @zealakit/ui-engine
 ```
 
-支持 React 18 和 19（`@zealakit/ui-engine` `^1.0.0-beta.3`）。
+支持 React 18 和 19（`@zealakit/ui-engine` `^1.0.0-beta.4`）。
 
 ## Quick start
 

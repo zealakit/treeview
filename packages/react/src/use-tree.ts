@@ -1,4 +1,10 @@
-import { useEffect, useId, useState, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { createTreeController } from "@zealakit/treeview";
 import type {
   TreeController,
@@ -42,11 +48,31 @@ export function useTree<T>(options: TreeOptions<T>): TreeHandle<T> {
     options.filterQuery,
   ]);
 
+  const mountedItemsRef = useRef(options.items);
   useEffect(() => {
+    if (mountedItemsRef.current === options.items) {
+      return;
+    }
+    mountedItemsRef.current = options.items;
     controller.setItems(options.items);
   }, [controller, options.items]);
 
-  useEffect(() => () => controller.destroy(), [controller]);
+  const pendingDestroyRef = useRef<{ cancelled: boolean } | null>(null);
+  useEffect(() => {
+    if (pendingDestroyRef.current !== null) {
+      pendingDestroyRef.current.cancelled = true;
+      pendingDestroyRef.current = null;
+    }
+    return () => {
+      const token = { cancelled: false };
+      pendingDestroyRef.current = token;
+      queueMicrotask(() => {
+        if (!token.cancelled) {
+          controller.destroy();
+        }
+      });
+    };
+  }, [controller]);
 
   return { controller, treeId };
 }

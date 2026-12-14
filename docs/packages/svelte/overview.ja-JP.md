@@ -14,7 +14,7 @@ Svelte 5 向けのヘッドレスツリービューパーツです。`createTree
 pnpm add @zealakit/treeview @zealakit/treeview-svelte @zealakit/ui-engine
 ```
 
-Svelte 5.20+ に対応しています（`@zealakit/ui-engine` `^1.0.0-beta.3`）。
+Svelte 5.20+ に対応しています（`@zealakit/ui-engine` `^1.0.0-beta.4`）。
 
 ## Quick start
 

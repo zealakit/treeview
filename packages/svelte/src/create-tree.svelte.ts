@@ -91,11 +91,9 @@ export function createTree<T>(
     renamingId = controller.getRenamingId();
     renameError = controller.getRenameError();
     focusedId = controller.getFocusedId();
-    if (!isVirtual) {
-      expandedIds = [...controller.getExpandedIds()];
-      selectedIds = [...controller.getSelectedIds()];
-      checkedIds = [...controller.getCheckedIds()];
-    }
+    expandedIds = [...controller.getExpandedIds()];
+    selectedIds = [...controller.getSelectedIds()];
+    checkedIds = [...controller.getCheckedIds()];
   };
 
   refresh();
@@ -114,7 +112,11 @@ export function createTree<T>(
     controller,
     treeId,
     get rows() {
-      return isVirtual ? materializeRows().nextRows : rows;
+      if (isVirtual) {
+        void version;
+        return materializeRows().nextRows;
+      }
+      return rows;
     },
     get rowCount() {
       return rowCount;

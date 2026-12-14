@@ -14,7 +14,7 @@
 pnpm add @zealakit/treeview @zealakit/treeview-react @zealakit/ui-engine
 ```
 
-ຮອງຮັບ React 18 ແລະ 19 (`@zealakit/ui-engine` `^1.0.0-beta.3`).
+ຮອງຮັບ React 18 ແລະ 19 (`@zealakit/ui-engine` `^1.0.0-beta.4`).
 
 ## Quick start
 

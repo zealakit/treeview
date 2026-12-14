@@ -50,3 +50,14 @@ test("@zealakit/treeview/attach exports DOM interaction helpers", () => {
   assert.equal(typeof attachExports.attachTreeRegion, "function");
   assert.equal(typeof attachExports.attachVirtualTreeFocus, "function");
 });
+
+test("audit: toReactProps skips __proto__ without prototype pollution", () => {
+  const withProto = JSON.parse(
+    '{"__proto__":{"polluted":true},"id":"x"}',
+  ) as Record<string, unknown>;
+  const safe = toReactProps(withProto);
+  assert.equal(Object.hasOwn(safe, "__proto__"), false);
+  assert.equal((safe as Record<string, unknown>).polluted, undefined);
+  assert.equal(({} as Record<string, unknown>).polluted, undefined);
+  assert.equal(safe.id, "x");
+});

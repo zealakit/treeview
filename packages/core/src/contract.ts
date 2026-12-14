@@ -31,7 +31,16 @@ export function toReactProps<T extends Record<string, unknown>>(
     if (mapped !== undefined && Object.hasOwn(props, mapped)) {
       continue;
     }
-    out[mapped ?? key] = value;
+    const targetKey = mapped ?? key;
+    if (targetKey === "__proto__") {
+      continue;
+    }
+    Object.defineProperty(out, targetKey, {
+      value,
+      enumerable: true,
+      configurable: true,
+      writable: true,
+    });
   }
   return out as ReactProps<T>;
 }

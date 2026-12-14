@@ -435,10 +435,52 @@ function packStrippedTarball(pkg: PackageConfig): {
     if (!repacked) {
       fail(`npm pack produced no repacked .tgz in ${tmpDir}`);
     }
-    return { tarballPath: path.join(tmpDir, repacked), cleanup };
+    const repackedPath = path.join(tmpDir, repacked);
+    inspectTarball(pkg, repackedPath);
+    return { tarballPath: repackedPath, cleanup };
   } catch (error) {
     cleanup();
     throw error;
+  }
+}
+
+function inspectTarball(pkg: PackageConfig, tarball: string): void {
+  const listing = runCaptured("tar", ["-tzf", tarball], PROJECT_ROOT);
+  if (listing.status !== 0) {
+    fail(
+      `Could not list ${path.basename(tarball)}.\nDetails: ${
+        listing.stderr || listing.stdout || `exit ${listing.status}`
+      }`,
+    );
+  }
+  const entries = listing.stdout
+    .split("\n")
+    .map((entry) => entry.trim().replace(/\/$/, ""))
+    .filter(Boolean);
+  for (const entry of entries) {
+    if (
+      /(?:^|\/)(?:node_modules|\.env(?:\..*)?|.*\.pem|.*\.key|src|tests)(?:\/|$)/.test(
+        entry,
+      )
+    ) {
+      fail(`${pkg.label} tarball contains forbidden entry "${entry}".`);
+    }
+  }
+  if (!entries.includes("package/package.json")) {
+    fail(`${pkg.label} tarball is missing package/package.json.`);
+  }
+  if (!entries.some((entry) => entry.startsWith("package/dist/"))) {
+    fail(`${pkg.label} tarball is missing package/dist/ files.`);
+  }
+}
+
+function assertVersionLockstep(configs: PackageConfig[]): void {
+  const versions = new Set(configs.map((pkg) => pkg.manifest.version));
+  if (versions.size > 1) {
+    const summary = configs
+      .map((pkg) => `${pkg.manifest.name}@${pkg.manifest.version}`)
+      .join(", ");
+    fail(`Package versions must be in lockstep: ${summary}`);
   }
 }
 
@@ -509,8 +551,12 @@ function main(): void {
   console.log(`repository: ${PROJECT_ROOT}`);
 
   if (command === "check") {
-    for (const framework of FRAMEWORKS) {
-      preparePackage(getPackageConfig(framework.id), {
+    const configs = FRAMEWORKS.map((framework) =>
+      getPackageConfig(framework.id),
+    );
+    assertVersionLockstep(configs);
+    for (const pkg of configs) {
+      preparePackage(pkg, {
         publish: false,
         checkRegistry: false,
       });
@@ -526,6 +572,7 @@ function main(): void {
     const configs = FRAMEWORKS.map((framework) =>
       getPackageConfig(framework.id),
     );
+    assertVersionLockstep(configs);
     const prepared: Array<{
       pkg: PackageConfig;
       tarballPath: string;

@@ -20,9 +20,7 @@ function ancestorsOf<T>(
   const ancestors = new Set<TreeKey>();
   for (const id of ids) {
     let parent = model.nodes.get(id)?.parentId ?? null;
-    const seen = new Set<TreeKey>();
-    while (parent !== null && !seen.has(parent)) {
-      seen.add(parent);
+    while (parent !== null && !ancestors.has(parent)) {
       ancestors.add(parent);
       parent = model.nodes.get(parent)?.parentId ?? null;
     }

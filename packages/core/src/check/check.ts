@@ -173,7 +173,11 @@ export function createCheckState<T>(
     setChecked(id, derive(id) !== "checked");
   };
 
-  const applyInitialChecked = (ids: readonly TreeKey[]): void => {
+  const applyInitialChecked = (
+    ids: readonly TreeKey[],
+    skipRecompute = false,
+  ): void => {
+    const seen = new Set<TreeKey>();
     for (const id of ids) {
       const node = model.nodes.get(id);
       if (
@@ -184,7 +188,28 @@ export function createCheckState<T>(
         if (node !== undefined) setOwn(id, true);
         continue;
       }
-      setChecked(id, true);
+      if (isDisabled(id)) continue;
+      if (!cascade || isLeafLike(node)) {
+        setOwn(id, true);
+        continue;
+      }
+      const stack: TreeKey[] = [id];
+      while (stack.length > 0) {
+        const current = stack.pop();
+        if (current === undefined || seen.has(current)) continue;
+        seen.add(current);
+        const entry = model.nodes.get(current);
+        if (entry === undefined || isDisabled(current)) continue;
+        if (isLeafLike(entry)) {
+          setOwn(current, true);
+          continue;
+        }
+        for (const child of entry.children ?? []) stack.push(child);
+      }
+    }
+    if (!skipRecompute) {
+      // eslint-disable-next-line no-use-before-define -- recomputeAll is initialized below in the same closure
+      recomputeAll();
     }
   };
 
@@ -289,7 +314,7 @@ export function createCheckState<T>(
     ownChecked.clear();
     pendingChecked.clear();
     agg.clear();
-    applyInitialChecked(ids);
+    applyInitialChecked(ids, true);
     recomputeAll();
     if (ownChecked.size !== prevOwn.size) return true;
     if (pendingChecked.size !== prevPending.size) return true;
