@@ -29,7 +29,10 @@ const RULES = [
   { name: "insertAdjacentHTML", pattern: /insertAdjacentHTML/ },
   { name: "setHTMLUnsafe", pattern: /\.setHTMLUnsafe\s*\(/ },
   { name: "parseHTMLUnsafe", pattern: /parseHTMLUnsafe\s*\(/ },
-  { name: "bracket-html-sink", pattern: /\[\s*["'](?:innerHTML|outerHTML)["']\s*\]\s*[+]?=/ },
+  {
+    name: "bracket-html-sink",
+    pattern: /\[\s*["'](?:innerHTML|outerHTML)["']\s*\]\s*[+]?=/,
+  },
   { name: "document.write", pattern: /document\.write(ln)?\s*\(/ },
   { name: "createContextualFragment", pattern: /createContextualFragment/ },
   { name: "DOMParser", pattern: /new\s+DOMParser\s*\(/ },
