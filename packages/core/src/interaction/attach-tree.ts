@@ -3,7 +3,6 @@ import { isImeComposing } from "@zealakit/ui-engine/keyboard";
 import { getRowDomId } from "../a11y/ids.js";
 import type { TreeKey } from "../model/types.js";
 import type { TreeController } from "../create-tree-controller.js";
-import { resolveDir } from "./dir.js";
 import { attachPointer } from "./pointer.js";
 import { createTreeRoving } from "./roving.js";
 import { createTreeTypeahead } from "./typeahead.js";
@@ -46,20 +45,33 @@ export function attachTreeInteractions<T>(
     options.onFocusRow?.(id, element);
   };
 
+  let lastFocusVisibleRow: HTMLElement | null = null;
   const applyFocusVisible = (): void => {
     const visible = getModality() === "keyboard";
     const focusedId = controller.getFocusedId();
     const focusedEl =
       visible && focusedId !== null ? options.getRowElement(focusedId) : null;
-    for (const row of treeElement.querySelectorAll<HTMLElement>(
-      '[role="treeitem"]',
-    )) {
-      if (focusedEl !== null && row === focusedEl) {
-        row.setAttribute("data-focus-visible", "true");
-      } else {
-        row.removeAttribute("data-focus-visible");
-      }
+    if (lastFocusVisibleRow !== null && lastFocusVisibleRow !== focusedEl) {
+      lastFocusVisibleRow.removeAttribute("data-focus-visible");
     }
+    if (focusedEl !== null) {
+      focusedEl.setAttribute("data-focus-visible", "true");
+    }
+    lastFocusVisibleRow = focusedEl;
+  };
+
+  const cachedComputedDir: "ltr" | "rtl" =
+    typeof getComputedStyle === "function" &&
+    getComputedStyle(treeElement).direction === "rtl"
+      ? "rtl"
+      : "ltr";
+  const resolvedDir = (): "ltr" | "rtl" => {
+    if (controller.dir === "ltr" || controller.dir === "rtl") {
+      return controller.dir;
+    }
+    const declared = treeElement.closest("[dir]")?.getAttribute("dir");
+    if (declared === "rtl" || declared === "ltr") return declared;
+    return cachedComputedDir;
   };
 
   const typeahead = createTreeTypeahead({
@@ -92,10 +104,7 @@ export function attachTreeInteractions<T>(
       return;
     }
     if (event.key === "Tab") return;
-    const handled = controller.handleKeyEvent(
-      event,
-      resolveDir(treeElement, controller.dir),
-    );
+    const handled = controller.handleKeyEvent(event, resolvedDir());
     if (handled) {
       event.preventDefault();
       const focused = controller.getFocusedId();

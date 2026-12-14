@@ -87,6 +87,15 @@ export function attachPointer<T>(
     }
     const id = options.resolveId(row);
     if (id === null) return;
+    const slot = slotOf(event.target);
+    if (
+      slot === "tree-item-toggle" ||
+      slot === "tree-item-checkbox" ||
+      slot === "tree-item-action" ||
+      slot === "tree-item-rename-input"
+    ) {
+      return;
+    }
     const node = controller.model.nodes.get(id);
     if (node === undefined) return;
     if (node.children === null || node.children.length > 0) {

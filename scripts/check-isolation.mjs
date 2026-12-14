@@ -20,8 +20,9 @@ import { fileURLToPath } from "node:url";
 
 const SELF = "treeview";
 const COMPONENTS = [
+  "toggle",
   "overlay",
-  "treeview",
+  "disclosure",
   "omniselect",
   "chrono",
   "notice",
@@ -29,6 +30,9 @@ const COMPONENTS = [
   "datagrid",
   "treeview",
   "quill",
+  "progress",
+  "media",
+  "pdf",
 ].filter((name) => name !== SELF);
 const NAMES = COMPONENTS.join("|");
 const PATTERN = new RegExp(`@zealakit/(?:${NAMES})(?![a-zA-Z0-9])`, "g");

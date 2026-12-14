@@ -190,6 +190,71 @@ export function attachTreeDrag<T>(
     options.onPreviewChange?.(preview);
   };
 
+  type CachedRowBound = {
+    readonly id: TreeKey;
+    readonly row: HTMLElement;
+    readonly content: HTMLElement;
+    readonly left: number;
+    readonly right: number;
+    readonly top: number;
+    readonly bottom: number;
+  };
+  let cachedBounds: CachedRowBound[] | null = null;
+  let cachedTreeRect: DOMRect | null = null;
+  const invalidateBounds = (): void => {
+    cachedBounds = null;
+    cachedTreeRect = null;
+  };
+  const unsubscribeBounds = controller.subscribe(invalidateBounds);
+  const scrollTarget = treeElement.ownerDocument.defaultView;
+  let trackingBounds = false;
+  const startBoundsTracking = (): void => {
+    if (trackingBounds) return;
+    trackingBounds = true;
+    treeElement.addEventListener("scroll", invalidateBounds, { passive: true });
+    scrollTarget?.addEventListener("scroll", invalidateBounds, {
+      capture: true,
+      passive: true,
+    });
+    scrollTarget?.addEventListener("resize", invalidateBounds, {
+      passive: true,
+    });
+  };
+  const stopBoundsTracking = (): void => {
+    if (!trackingBounds) return;
+    trackingBounds = false;
+    treeElement.removeEventListener("scroll", invalidateBounds);
+    scrollTarget?.removeEventListener("scroll", invalidateBounds, {
+      capture: true,
+    });
+    scrollTarget?.removeEventListener("resize", invalidateBounds);
+  };
+
+  const getBounds = (): CachedRowBound[] => {
+    if (cachedBounds !== null) return cachedBounds;
+    const next: CachedRowBound[] = [];
+    for (const id of controller.getVisibleIds()) {
+      const row = options.getRowElement(id);
+      if (row === null) continue;
+      const content = rowContentOf(row);
+      const rect = content.getBoundingClientRect();
+      next.push({
+        id,
+        row,
+        content,
+        left: rect.left,
+        right: rect.left + rect.width,
+        top: rect.top,
+        bottom: rect.top + rect.height,
+      });
+    }
+    if (controller.orientation !== "horizontal") {
+      next.sort((a, b) => a.top - b.top);
+    }
+    cachedBounds = next;
+    return next;
+  };
+
   const hoveredAt = (x: number, y: number): Hovered | null => {
     const doc = treeElement.ownerDocument;
     if (typeof doc.elementFromPoint === "function") {
@@ -205,7 +270,10 @@ export function attachTreeDrag<T>(
         }
       }
     }
-    const treeRect = treeElement.getBoundingClientRect();
+    if (cachedTreeRect === null) {
+      cachedTreeRect = treeElement.getBoundingClientRect();
+    }
+    const treeRect = cachedTreeRect;
     if (
       treeRect.width > 0 &&
       treeRect.height > 0 &&
@@ -216,18 +284,69 @@ export function attachTreeDrag<T>(
     ) {
       return null;
     }
-    for (const id of controller.getVisibleIds()) {
-      const row = options.getRowElement(id);
-      if (row === null) continue;
-      const content = rowContentOf(row);
-      const rect = content.getBoundingClientRect();
+    const bounds = getBounds();
+    if (bounds.length === 0) return null;
+    if (controller.orientation !== "horizontal") {
+      let lo = 0;
+      let hi = bounds.length - 1;
+      while (lo <= hi) {
+        const mid = (lo + hi) >> 1;
+        const entry = bounds[mid];
+        if (entry === undefined) break;
+        if (y < entry.top) {
+          hi = mid - 1;
+        } else if (y > entry.bottom) {
+          lo = mid + 1;
+        } else {
+          if (x >= entry.left && x <= entry.right) {
+            return { id: entry.id, row: entry.row, content: entry.content };
+          }
+          // Check adjacent overlapping rows at the same vertical band
+          for (let i = mid - 1; i >= 0; i -= 1) {
+            const leftEntry = bounds[i];
+            if (leftEntry === undefined || leftEntry.bottom < y) break;
+            if (
+              y >= leftEntry.top &&
+              y <= leftEntry.bottom &&
+              x >= leftEntry.left &&
+              x <= leftEntry.right
+            ) {
+              return {
+                id: leftEntry.id,
+                row: leftEntry.row,
+                content: leftEntry.content,
+              };
+            }
+          }
+          for (let i = mid + 1; i < bounds.length; i += 1) {
+            const rightEntry = bounds[i];
+            if (rightEntry === undefined || rightEntry.top > y) break;
+            if (
+              y >= rightEntry.top &&
+              y <= rightEntry.bottom &&
+              x >= rightEntry.left &&
+              x <= rightEntry.right
+            ) {
+              return {
+                id: rightEntry.id,
+                row: rightEntry.row,
+                content: rightEntry.content,
+              };
+            }
+          }
+          break;
+        }
+      }
+      return null;
+    }
+    for (const entry of bounds) {
       if (
-        x >= rect.left &&
-        x <= rect.left + rect.width &&
-        y >= rect.top &&
-        y <= rect.top + rect.height
+        x >= entry.left &&
+        x <= entry.right &&
+        y >= entry.top &&
+        y <= entry.bottom
       ) {
-        return { id, row, content };
+        return { id: entry.id, row: entry.row, content: entry.content };
       }
     }
     return null;
@@ -386,10 +505,22 @@ export function attachTreeDrag<T>(
       axis: controller.orientation === "horizontal" ? "x" : "y",
     },
     onPress,
-    onStart,
+    onStart: (context) => {
+      invalidateBounds();
+      startBoundsTracking();
+      onStart(context);
+    },
     onMove: updatePreview,
-    onEnd,
-    onCancel: cancel,
+    onEnd: () => {
+      stopBoundsTracking();
+      invalidateBounds();
+      onEnd();
+    },
+    onCancel: () => {
+      stopBoundsTracking();
+      invalidateBounds();
+      cancel();
+    },
   });
 
   const external = config.onExternalDrop;
@@ -431,6 +562,9 @@ export function attachTreeDrag<T>(
       clearPreview();
       clearDragging();
       current = null;
+      stopBoundsTracking();
+      invalidateBounds();
+      unsubscribeBounds();
       session.destroy();
       treeElement.removeEventListener("dragover", onDragOver);
       treeElement.removeEventListener("drop", onDrop);

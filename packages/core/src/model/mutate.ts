@@ -143,18 +143,27 @@ export function collectSubtree<T>(
 }
 
 export function detachNodes<T>(model: TreeModel<T>, ids: Set<TreeKey>): void {
+  if (ids.size === 0) return;
+  let removeFromRoots = false;
+  const affectedParents = new Set<TreeKey>();
   for (const id of ids) {
     const node = model.nodes.get(id);
     if (node === undefined) continue;
     if (node.parentId === null) {
-      model.roots = model.roots.filter((root) => root !== id);
-    } else {
-      const parent = model.nodes.get(node.parentId);
-      if (parent?.children != null) {
-        parent.children = parent.children.filter((child) => child !== id);
-      }
+      removeFromRoots = true;
+    } else if (!ids.has(node.parentId)) {
+      affectedParents.add(node.parentId);
     }
     model.nodes.delete(id);
+  }
+  if (removeFromRoots) {
+    model.roots = model.roots.filter((root) => !ids.has(root));
+  }
+  for (const parentId of affectedParents) {
+    const parent = model.nodes.get(parentId);
+    if (parent?.children != null) {
+      parent.children = parent.children.filter((child) => !ids.has(child));
+    }
   }
 }
 

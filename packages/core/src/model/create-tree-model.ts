@@ -254,17 +254,23 @@ function buildFlat<T>(
     for (const visited of path) color.set(visited, 2);
   }
 
+  const affectedParents = new Set<TreeKey>();
   for (const id of toPromote) {
     const rootNode = nodes.get(id);
     if (rootNode === undefined) continue;
     if (rootNode.parentId !== null) {
-      const parent = nodes.get(rootNode.parentId);
-      if (parent?.children !== null && parent?.children !== undefined) {
-        parent.children = parent.children.filter((child) => child !== id);
-      }
+      affectedParents.add(rootNode.parentId);
     }
     rootNode.parentId = null;
     roots.push(id);
+  }
+  for (const parentId of affectedParents) {
+    const parent = nodes.get(parentId);
+    if (parent?.children !== null && parent?.children !== undefined) {
+      parent.children = parent.children.filter(
+        (child) => !toPromote.has(child),
+      );
+    }
   }
 }
 

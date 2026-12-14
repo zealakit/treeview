@@ -19,10 +19,62 @@ export function topmostDraggedIds<T>(
   ids: readonly TreeKey[],
 ): TreeKey[] {
   const unique = [...new Set(ids)];
-  return unique.filter(
-    (id) =>
-      !unique.some((other) => other !== id && isDescendant(model, id, other)),
-  );
+  if (unique.length <= 1) return unique;
+  const dragged = new Set(unique);
+  const hasDraggedAncestor = new Map<TreeKey, boolean>();
+
+  const checkAncestor = (id: TreeKey): boolean => {
+    const cached = hasDraggedAncestor.get(id);
+    if (cached !== undefined) return cached;
+
+    const trail: TreeKey[] = [];
+    let current = model.nodes.get(id)?.parentId ?? null;
+    let found = false;
+    const seen = new Set<TreeKey>();
+
+    while (current !== null && !seen.has(current)) {
+      const memo = hasDraggedAncestor.get(current);
+      if (memo !== undefined) {
+        found = memo || dragged.has(current);
+        break;
+      }
+      if (dragged.has(current)) {
+        found = true;
+        break;
+      }
+      seen.add(current);
+      trail.push(current);
+      current = model.nodes.get(current)?.parentId ?? null;
+    }
+
+    for (const visited of trail) {
+      hasDraggedAncestor.set(visited, found);
+    }
+    hasDraggedAncestor.set(id, found);
+    return found;
+  };
+
+  return unique.filter((id) => !checkAncestor(id));
+}
+
+function subtreeHeight<T>(model: TreeModel<T>, rootId: TreeKey): number {
+  let maxHeight = 0;
+  const seen = new Set<TreeKey>();
+  const stack: { readonly id: TreeKey; readonly height: number }[] = [
+    { id: rootId, height: 0 },
+  ];
+  while (stack.length > 0) {
+    const current = stack.pop();
+    if (current === undefined || seen.has(current.id)) continue;
+    seen.add(current.id);
+    if (current.height > maxHeight) maxHeight = current.height;
+    const node = model.nodes.get(current.id);
+    if (node?.children == null) continue;
+    for (const childId of node.children) {
+      stack.push({ id: childId, height: current.height + 1 });
+    }
+  }
+  return maxHeight;
 }
 
 function siblingIndex<T>(model: TreeModel<T>, id: TreeKey): number {
@@ -86,8 +138,12 @@ export function validateMove<T>(context: MoveValidationContext<T>): MoveResult {
   }
 
   const parentDepth = parentNode?.depth ?? -1;
-  if (context.maxDepth !== undefined && parentDepth + 1 > context.maxDepth) {
-    return { ok: false, reason: "max-depth" };
+  if (context.maxDepth !== undefined) {
+    for (const id of ids) {
+      if (parentDepth + 1 + subtreeHeight(model, id) > context.maxDepth) {
+        return { ok: false, reason: "max-depth" };
+      }
+    }
   }
 
   const moves = ids.map((id, offset) => {

@@ -96,8 +96,19 @@ export function orderTreeKeys<T>(
   model: TreeModel<T>,
   visible: readonly TreeKey[],
 ): TreeKey[] {
-  const visibleIndex = new Map<TreeKey, number>();
-  for (const [index, id] of visible.entries()) visibleIndex.set(id, index);
+  const requested = new Set(ids);
+  const ordered: TreeKey[] = [];
+  const orderedSet = new Set<TreeKey>();
+  for (const id of visible) {
+    if (requested.has(id) && !orderedSet.has(id)) {
+      orderedSet.add(id);
+      ordered.push(id);
+    }
+  }
+  if (ordered.length === requested.size) {
+    return ordered;
+  }
+
   const treeIndex = new Map<TreeKey, number>();
   let position = 0;
   const seen = new Set<TreeKey>();
@@ -121,12 +132,7 @@ export function orderTreeKeys<T>(
     }
   }
 
-  const requested = new Set(ids);
-  const ordered: TreeKey[] = [];
-  for (const id of visible) {
-    if (requested.has(id) && !ordered.includes(id)) ordered.push(id);
-  }
-  const hidden = [...requested].filter((id) => !visibleIndex.has(id));
+  const hidden = [...requested].filter((id) => !orderedSet.has(id));
   hidden.sort(
     (a, b) =>
       (treeIndex.get(a) ?? Number.MAX_SAFE_INTEGER) -
