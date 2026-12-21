@@ -236,6 +236,7 @@ export function createTreeMutations<T>(
       return;
     }
     const removedSet = new Set(removed);
+    options.onBeforeRemove?.(removedSet);
     check?.forget(removedSet);
     store.pruneState(removedSet);
     store.refresh();

@@ -137,6 +137,13 @@ export function validateMove<T>(context: MoveValidationContext<T>): MoveResult {
     }
   }
 
+  const targetSiblings =
+    target.parentId === null ? model.roots : (parentNode?.children ?? []);
+  const clampedIndex = Math.max(
+    0,
+    Math.min(target.index, targetSiblings.length),
+  );
+
   const parentDepth = parentNode?.depth ?? -1;
   if (context.maxDepth !== undefined) {
     for (const id of ids) {
@@ -154,7 +161,7 @@ export function validateMove<T>(context: MoveValidationContext<T>): MoveResult {
         parentId: node?.parentId ?? null,
         index: siblingIndex(model, id),
       },
-      to: { parentId: target.parentId, index: target.index + offset },
+      to: { parentId: target.parentId, index: clampedIndex + offset },
     };
   });
 
@@ -167,7 +174,7 @@ export function validateMove<T>(context: MoveValidationContext<T>): MoveResult {
 
   const event: MoveEvent = {
     ids,
-    target,
+    target: { parentId: target.parentId, index: clampedIndex },
     moves,
     source: "keyboard",
   };

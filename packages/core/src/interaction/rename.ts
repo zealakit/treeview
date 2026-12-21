@@ -88,7 +88,7 @@ export function attachRenameInput<T>(
 
   const onBlur = (): void => {
     if (committing || finished) return;
-    if (!document.hasFocus()) {
+    if (!input.ownerDocument.hasFocus()) {
       controller.cancelRename();
       finish();
       return;

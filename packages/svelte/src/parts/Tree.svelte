@@ -104,24 +104,33 @@
 
   let treeElement = $state<HTMLDivElement | null>(null);
   const rowElements = new Map<TreeKey, HTMLElement>();
+  const elementToId = new WeakMap<HTMLElement, TreeKey>();
   let interactions: TreeInteractionHandle | null = null;
+  let syncPending = false;
 
   const syncTree = (): void => {
-    interactions?.sync();
+    if (syncPending) return;
+    syncPending = true;
+    queueMicrotask(() => {
+      syncPending = false;
+      interactions?.sync();
+    });
   };
   const registerRow = (id: TreeKey, element: HTMLElement | null): void => {
-    if (element === null) rowElements.delete(id);
-    else rowElements.set(id, element);
+    if (element === null) {
+      const prev = rowElements.get(id);
+      if (prev !== undefined) elementToId.delete(prev);
+      rowElements.delete(id);
+    } else {
+      rowElements.set(id, element);
+      elementToId.set(element, id);
+    }
     syncTree();
   };
   const getRowElement = (id: TreeKey): HTMLElement | null =>
     rowElements.get(id) ?? null;
-  const resolveId = (row: HTMLElement): TreeKey | null => {
-    for (const [id, element] of rowElements) {
-      if (element === row) return id;
-    }
-    return null;
-  };
+  const resolveId = (row: HTMLElement): TreeKey | null =>
+    elementToId.get(row) ?? null;
 
   $effect(() => {
     const element = treeElement;

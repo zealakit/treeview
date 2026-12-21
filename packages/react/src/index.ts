@@ -1,3 +1,5 @@
+"use client";
+
 export { useTree } from "./use-tree.js";
 export type { TreeHandle } from "./use-tree.js";
 export { Tree } from "./tree.js";

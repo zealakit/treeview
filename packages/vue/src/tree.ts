@@ -87,11 +87,11 @@ const treeProps = {
     default: undefined,
   },
   focused: {
-    type: [String, Number] as PropType<TreeKey>,
+    type: [String, Number, Object] as PropType<TreeKey | null>,
     default: undefined,
   },
   defaultFocused: {
-    type: [String, Number] as PropType<TreeKey>,
+    type: [String, Number, Object] as PropType<TreeKey | null>,
     default: undefined,
   },
   onFocusedChange: {
@@ -193,18 +193,21 @@ export const Tree = defineComponent({
     const element = ref<HTMLElement | null>(null);
     const rows = new Map<TreeKey, HTMLElement>();
 
+    const elementToId = new WeakMap<HTMLElement, TreeKey>();
     const registerRow = (id: TreeKey, row: HTMLElement | null): void => {
-      if (row === null) rows.delete(id);
-      else rows.set(id, row);
+      if (row === null) {
+        const prev = rows.get(id);
+        if (prev !== undefined) elementToId.delete(prev);
+        rows.delete(id);
+      } else {
+        rows.set(id, row);
+        elementToId.set(row, id);
+      }
     };
     const getRowElement = (id: TreeKey): HTMLElement | null =>
       rows.get(id) ?? null;
-    const resolveId = (row: HTMLElement): TreeKey | null => {
-      for (const [id, candidate] of rows) {
-        if (candidate === row) return id;
-      }
-      return null;
-    };
+    const resolveId = (row: HTMLElement): TreeKey | null =>
+      elementToId.get(row) ?? null;
 
     const context: TreeContextValue = {
       controller,

@@ -42,7 +42,9 @@ export function attachPointer<T>(
     const id = options.resolveId(row);
     if (id === null) return;
     const slot = slotOf(event.target);
-    if (slot === "tree-item-action") return;
+    if (slot === "tree-item-action" || slot === "tree-item-rename-input") {
+      return;
+    }
     if (slot === "tree-item-toggle") {
       controller.toggleExpand(id);
       return;
@@ -113,7 +115,7 @@ export function attachPointer<T>(
       event.target instanceof Element
         ? event.target.closest<HTMLElement>('[role="treeitem"]')
         : null;
-    if (row === null) return;
+    if (row === null || !treeElement.contains(row)) return;
     row.removeAttribute("data-focus-visible");
   };
 

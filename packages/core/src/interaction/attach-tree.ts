@@ -99,7 +99,9 @@ export function attachTreeInteractions<T>(
     const target = event.target;
     if (
       target instanceof Element &&
-      target.closest('[data-slot="tree-item-rename-input"]') !== null
+      target.closest(
+        '[data-slot="tree-item-rename-input"], [data-slot="tree-item-action"]',
+      ) !== null
     ) {
       return;
     }
@@ -191,7 +193,10 @@ export function attachTreeInteractions<T>(
             const row = controller.getRowAt(index);
             if (row === null) return;
             const element = options.getRowElement(row.id);
-            if (element !== null && document.activeElement === element) {
+            if (
+              element !== null &&
+              treeElement.ownerDocument.activeElement === element
+            ) {
               controller.setFocused(row.id);
             }
           },

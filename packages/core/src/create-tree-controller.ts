@@ -535,23 +535,22 @@ export function createTreeController<T>(
   const orientation: TreeOrientation = options.orientation ?? "vertical";
   const animate = options.animate ?? false;
   const virtualize = options.virtualize;
+  let destroyed = false;
   let sizeIndex: SizeIndex | null = null;
   const getVirtualRange = (scrollTop: number, viewportHeight: number) => {
+    const count = store.flat.visible.length;
     if (virtualize === undefined) {
       return {
         start: 0,
-        end: store.getVisibleIds().length,
+        end: count,
         offsetTop: 0,
         totalSize: 0,
       };
     }
     if (sizeIndex === null) {
-      sizeIndex = createSizeIndex(
-        store.getVisibleIds().length,
-        virtualize.estimateRowHeight,
-      );
+      sizeIndex = createSizeIndex(count, virtualize.estimateRowHeight);
     } else {
-      sizeIndex.resize(store.getVisibleIds().length);
+      sizeIndex.resize(count);
     }
     const range = sizeIndex.getVisibleRange(
       scrollTop,
@@ -792,11 +791,13 @@ export function createTreeController<T>(
       try {
         const outcome = await options.onRename(id, trimmed);
         if (outcome === false) throw new Error("rejected");
+        if (renamingId !== id) return false;
         renamingId = null;
         renameError = null;
         bump();
         return true;
       } catch (error) {
+        if (renamingId !== id) return false;
         const reason = error instanceof Error ? error.message : String(error);
         renameError = reason;
         renamingId = null;
@@ -952,7 +953,7 @@ export function createTreeController<T>(
         await new Promise<void>((resolve) => {
           let active = 0;
           const pump = (): void => {
-            while (active < limit && queue.length > 0) {
+            while (!destroyed && active < limit && queue.length > 0) {
               const id = queue.shift();
               if (id === undefined) break;
               active += 1;
@@ -961,12 +962,12 @@ export function createTreeController<T>(
                 pump();
               });
             }
-            if (active === 0 && queue.length === 0) resolve();
+            if (active === 0 && (destroyed || queue.length === 0)) resolve();
           };
           pump();
         });
       }
-      store.refresh();
+      if (!destroyed) store.refresh();
       return plan;
     },
     insert: (parentId, items, index) => {
@@ -1008,6 +1009,7 @@ export function createTreeController<T>(
       }
     },
     destroy: () => {
+      destroyed = true;
       lazy?.destroy();
       store.emitter.clear();
     },

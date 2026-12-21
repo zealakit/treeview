@@ -196,6 +196,15 @@ export function createTree<T>(
       el.removeAttribute("data-filter-ancestor");
     }
 
+    if (
+      !entry.rendered ||
+      entry.lastRow === null ||
+      entry.lastRow.item !== row.item
+    ) {
+      renderRow(row, entry.contentEl);
+      entry.rendered = true;
+    }
+
     const aria = getRowAriaProps(
       row,
       {
@@ -203,7 +212,9 @@ export function createTree<T>(
         checkable: controller.checkable,
       },
       treeId,
-      el.querySelector<HTMLElement>('[data-slot="tree-item-label"]')?.id,
+      entry.contentEl.querySelector<HTMLElement>(
+        '[data-slot="tree-item-label"]',
+      )?.id,
     );
     for (const [name, value] of Object.entries(aria)) {
       if (value === undefined) continue;
@@ -220,14 +231,6 @@ export function createTree<T>(
       if (!(name in aria)) el.removeAttribute(name);
     }
 
-    if (
-      !entry.rendered ||
-      entry.lastRow === null ||
-      entry.lastRow.item !== row.item
-    ) {
-      renderRow(row, entry.contentEl);
-      entry.rendered = true;
-    }
     entry.lastRow = row;
 
     const renaming = controller.getRenamingId() === row.id;
@@ -375,6 +378,8 @@ export function createTree<T>(
     }
     for (const [id, entry] of rowElements) {
       if (!wanted.has(id)) {
+        renameCleanups.get(id)?.();
+        renameCleanups.delete(id);
         entry.el.remove();
         elementToId.delete(entry.el);
         rowElements.delete(id);
@@ -397,6 +402,8 @@ export function createTree<T>(
 
       for (const [id, entry] of rowElements) {
         if (!visible.has(id)) {
+          renameCleanups.get(id)?.();
+          renameCleanups.delete(id);
           entry.el.remove();
           elementToId.delete(entry.el);
           rowElements.delete(id);
@@ -497,8 +504,8 @@ export function createTree<T>(
       }
     } finally {
       refreshing = false;
+      interactions?.sync();
     }
-    interactions?.sync();
   }
 
   const onVirtualScroll = (): void => {

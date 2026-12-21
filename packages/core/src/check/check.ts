@@ -146,6 +146,7 @@ export function createCheckState<T>(
     const node = model.nodes.get(id);
     if (node === undefined || isDisabled(id)) return;
     if (!cascade || isLeafLike(node)) {
+      if (!checked) pendingChecked.delete(id);
       setOwn(id, checked);
       if (cascade) recomputeAncestors(id);
       return;
@@ -216,6 +217,15 @@ export function createCheckState<T>(
   const onChildrenLoaded = (parentId: TreeKey): void => {
     const parent = model.nodes.get(parentId);
     if (parent === undefined || isLeafLike(parent)) return;
+    if (!cascade) {
+      for (const childId of parent.children ?? []) {
+        if (isDisabled(childId) || !pendingChecked.has(childId)) continue;
+        pendingChecked.delete(childId);
+        setOwn(childId, true);
+      }
+      pendingChecked.delete(parentId);
+      return;
+    }
     // The parent may still carry its pre-load boolean (ownChecked) as intent.
     const inherit = derive(parentId) === "checked";
     for (const childId of parent.children ?? []) {

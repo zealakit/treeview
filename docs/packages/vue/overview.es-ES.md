@@ -14,7 +14,7 @@ Partes headless de vista de árbol para Vue 3.5+. `useTree` gestiona el controla
 pnpm add @zealakit/treeview @zealakit/treeview-vue @zealakit/ui-engine
 ```
 
-Compatible con Vue 3.5+ (`@zealakit/ui-engine` `^1.0.0-beta.4`).
+Compatible con Vue 3.5+ (`@zealakit/ui-engine` `^1.0.0`).
 
 ## Quick start
 

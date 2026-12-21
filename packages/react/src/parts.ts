@@ -1,3 +1,5 @@
+"use client";
+
 /* oxlint-disable react/refs -- refs are created and handed to React; they are never read during render. */
 import {
   Children,

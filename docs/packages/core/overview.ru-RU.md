@@ -37,6 +37,5 @@ const controller = createTreeController({
   defaultExpanded: ["docs"],
 });
 
-const snapshot = controller.getSnapshot();
-console.log(snapshot.rows.map((row) => row.id));
+console.log(controller.getVisibleIds());
 ```

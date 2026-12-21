@@ -85,6 +85,7 @@ export function createLazyLoader<T>(
   };
 
   const loadNode = (id: TreeKey, ensureExpanded: boolean): Promise<boolean> => {
+    if (destroyed) return Promise.resolve(false);
     const node = model.nodes.get(id);
     if (node === undefined) return Promise.resolve(false);
     if (node.children !== null) {
@@ -194,6 +195,7 @@ export function createLazyLoader<T>(
       store.collapse(id);
     },
     async reload(id) {
+      if (destroyed) return false;
       const node = model.nodes.get(id);
       if (node === undefined) return false;
       const controller = inflight.get(id);
@@ -224,7 +226,7 @@ export function createLazyLoader<T>(
           if (entry !== undefined) store.expand(sibling);
           continue;
         }
-        queue.push(sibling);
+        if (!queue.includes(sibling)) queue.push(sibling);
       }
       pump();
     },
@@ -236,6 +238,7 @@ export function createLazyLoader<T>(
         if (node === undefined) continue;
         if (node.children === null) {
           await loadNode(ancestor, true);
+          if (destroyed) return false;
         } else {
           store.expand(ancestor);
         }

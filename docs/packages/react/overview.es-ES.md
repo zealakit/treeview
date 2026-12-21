@@ -14,7 +14,7 @@ Partes headless de vista de árbol para React. `useTree` gestiona el controlador
 pnpm add @zealakit/treeview @zealakit/treeview-react @zealakit/ui-engine
 ```
 
-Compatible con React 18 y 19 (`@zealakit/ui-engine` `^1.0.0-beta.4`).
+Compatible con React 18 y 19 (`@zealakit/ui-engine` `^1.0.0`).
 
 ## Quick start
 

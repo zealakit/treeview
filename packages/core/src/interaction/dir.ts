@@ -7,5 +7,6 @@ export function resolveDir(
   if (element === null) return "ltr";
   const declared = element.closest("[dir]")?.getAttribute("dir");
   if (declared === "rtl" || declared === "ltr") return declared;
+  if (typeof getComputedStyle !== "function") return "ltr";
   return getComputedStyle(element).direction === "rtl" ? "rtl" : "ltr";
 }

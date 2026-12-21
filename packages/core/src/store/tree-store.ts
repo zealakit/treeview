@@ -1,4 +1,4 @@
-import { isDescendant } from "../model/find-path.js";
+import { getPath, isDescendant } from "../model/find-path.js";
 import {
   rebuildVisible,
   spliceCollapse,
@@ -160,32 +160,48 @@ export function createTreeStore<T>(
     emitter,
     selectionMode,
     sync(next) {
+      let dirtyVisible = false;
+      let dirty = false;
       if ("expanded" in next) {
-        expandedCtrl.sync(
-          next.expanded === undefined ? undefined : new Set(next.expanded),
-        );
-        if (expandedCtrl.controlled && next.expanded !== undefined) {
-          expanded = new Set(next.expanded);
-          rebuildVisible(model, expanded, flat);
-          emitter.notify();
+        const nextSet =
+          next.expanded === undefined ? undefined : new Set(next.expanded);
+        expandedCtrl.sync(nextSet);
+        if (
+          expandedCtrl.controlled &&
+          nextSet !== undefined &&
+          !sameIdSet(expanded, nextSet)
+        ) {
+          expanded = nextSet;
+          dirtyVisible = true;
+          dirty = true;
         }
       }
       if ("selected" in next) {
-        selectedCtrl.sync(
-          next.selected === undefined ? undefined : new Set(next.selected),
-        );
-        if (selectedCtrl.controlled && next.selected !== undefined) {
-          selected = new Set(next.selected);
-          emitter.notify();
+        const nextSet =
+          next.selected === undefined ? undefined : new Set(next.selected);
+        selectedCtrl.sync(nextSet);
+        if (
+          selectedCtrl.controlled &&
+          nextSet !== undefined &&
+          !sameIdSet(selected, nextSet)
+        ) {
+          selected = nextSet;
+          dirty = true;
         }
       }
       if ("focused" in next) {
         focusedCtrl.sync(next.focused);
-        if (focusedCtrl.controlled && next.focused !== undefined) {
+        if (
+          focusedCtrl.controlled &&
+          next.focused !== undefined &&
+          focused !== next.focused
+        ) {
           focused = next.focused;
-          emitter.notify();
+          dirty = true;
         }
       }
+      if (dirtyVisible) rebuildVisible(model, expanded, flat);
+      if (dirty) emitter.notify();
     },
     isExpanded: (id) => expanded.has(id),
     isSelected: (id) => selected.has(id),
@@ -242,6 +258,10 @@ export function createTreeStore<T>(
     },
     collapseAll() {
       if (expanded.size === 0) return;
+      if (focused !== null) {
+        const root = getPath(model, focused)[0];
+        if (root !== undefined && root !== focused) store.setFocused(root);
+      }
       if (!applyExpanded(new Set<TreeKey>())) return;
       rebuildVisible(model, expanded, flat);
       emitter.notify();
@@ -258,6 +278,7 @@ export function createTreeStore<T>(
       emitter.notify();
     },
     selectAll() {
+      if (selectionMode !== "multiple") return;
       const next = selectAllIds(model, (_id, item) => isItemDisabled(item));
       if (!applySelected(next, anchorId)) return;
       emitter.notify();

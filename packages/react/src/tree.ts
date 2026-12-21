@@ -1,3 +1,5 @@
+"use client";
+
 /* oxlint-disable react/refs -- the row registry ref is only read inside event handlers. */
 import { useCallback, useEffect, useMemo, useRef, createElement } from "react";
 import type { ReactElement, ReactNode } from "react";
@@ -36,11 +38,18 @@ export function Tree<T>(props: TreeProps<T>): ReactElement {
   const { onController, onContextMenu, draggable } = props;
   const elementRef = useRef<HTMLDivElement | null>(null);
   const rows = useRef(new Map<TreeKey, HTMLElement>());
+  const elementToId = useRef(new WeakMap<HTMLElement, TreeKey>());
 
   const registerRow = useCallback(
     (id: TreeKey, element: HTMLElement | null) => {
-      if (element === null) rows.current.delete(id);
-      else rows.current.set(id, element);
+      if (element === null) {
+        const prev = rows.current.get(id);
+        if (prev !== undefined) elementToId.current.delete(prev);
+        rows.current.delete(id);
+      } else {
+        rows.current.set(id, element);
+        elementToId.current.set(element, id);
+      }
     },
     [],
   );
@@ -49,12 +58,10 @@ export function Tree<T>(props: TreeProps<T>): ReactElement {
     [],
   );
 
-  const resolveId = useCallback((row: HTMLElement): TreeKey | null => {
-    for (const [id, element] of rows.current) {
-      if (element === row) return id;
-    }
-    return null;
-  }, []);
+  const resolveId = useCallback(
+    (row: HTMLElement): TreeKey | null => elementToId.current.get(row) ?? null,
+    [],
+  );
 
   useEffect(() => {
     onController?.(controller);
@@ -82,6 +89,9 @@ export function Tree<T>(props: TreeProps<T>): ReactElement {
     });
     interactionsRef.current = handle;
     handle.sync();
+    const unsubSync = controller.subscribe(() => {
+      interactionsRef.current?.sync();
+    });
     const drag =
       draggable === undefined || draggable === false
         ? null
@@ -109,16 +119,13 @@ export function Tree<T>(props: TreeProps<T>): ReactElement {
             onContextMenu,
           });
     return () => {
+      unsubSync();
       drag?.destroy();
       menu();
       handle.destroy();
       interactionsRef.current = null;
     };
   }, [controller, getRowElement, resolveId, onContextMenu, draggable]);
-
-  useEffect(() => {
-    interactionsRef.current?.sync();
-  });
 
   const value = useMemo<TreeContextValue<T>>(
     () => ({

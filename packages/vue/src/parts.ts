@@ -92,7 +92,7 @@ function withRowKey(node: VNodeChild, row: TreeRow<unknown>): VNodeChild {
     return node.map((child) => withRowKey(child, row));
   }
   if (isVNode(node) && node.key == null) {
-    return cloneVNode(node, { key: String(row.id) });
+    return cloneVNode(node, { key: escapeTreeKey(row.id) });
   }
   return node;
 }

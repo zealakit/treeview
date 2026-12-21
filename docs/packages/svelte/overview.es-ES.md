@@ -14,7 +14,7 @@ Partes headless de vista de árbol para Svelte 5. `createTree` envuelve el contr
 pnpm add @zealakit/treeview @zealakit/treeview-svelte @zealakit/ui-engine
 ```
 
-Compatible con Svelte 5.20+ (`@zealakit/ui-engine` `^1.0.0-beta.4`).
+Compatible con Svelte 5.20+ (`@zealakit/ui-engine` `^1.0.0`).
 
 ## Quick start
 

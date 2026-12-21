@@ -63,7 +63,7 @@ export function attachContextMenu<T>(
       if (!(event.originalEvent.target instanceof Element)) return;
       const row =
         event.originalEvent.target.closest<HTMLElement>('[role="treeitem"]');
-      if (row === null) return;
+      if (row === null || !treeElement.contains(row)) return;
       const id = options.resolveId(row);
       if (id === null) return;
       event.originalEvent.preventDefault();
@@ -76,7 +76,7 @@ export function attachContextMenu<T>(
     onLongPress: (event) => {
       if (!(event.target instanceof Element)) return;
       const row = event.target.closest<HTMLElement>('[role="treeitem"]');
-      if (row === null) return;
+      if (row === null || !treeElement.contains(row)) return;
       const id = options.resolveId(row);
       if (id === null) return;
       emit(id, event.clientX, event.clientY, "touch");
@@ -84,6 +84,12 @@ export function attachContextMenu<T>(
   });
 
   const onKeyDown = (event: KeyboardEvent): void => {
+    if (
+      event.target instanceof Element &&
+      event.target.closest('[data-slot="tree-item-rename-input"]') !== null
+    ) {
+      return;
+    }
     const keyboardMenu =
       event.key === "ContextMenu" || (event.shiftKey && event.key === "F10");
     if (!keyboardMenu) return;

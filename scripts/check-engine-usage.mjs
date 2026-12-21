@@ -6,7 +6,7 @@
  *  - lists the engine or another `@zealakit/*` component in `dependencies`
  *    (NS1, spec §2.2), or a package that never imports the engine declares it;
  *  - imports the engine while missing the peer, or with the wrong peer range
- *    (X23: `/internal` importers pin the exact `1.0.0-beta.4`, others use `^1.0.0-beta.4`);
+ *    (X23: `/internal` importers pin the exact `1.0.0`, others use `^1.0.0`);
  *  - still duplicates engine-owned behaviour: its own `getGlobalState` or
  *    `Symbol.for("@zealakit/` key, an announcement live region it creates, or a
  *    document-level dismissal listener (NQ2);
